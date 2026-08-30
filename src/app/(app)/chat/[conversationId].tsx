@@ -1,10 +1,11 @@
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Alert,
   FlatList,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   Pressable,
   StyleSheet,
@@ -38,6 +39,8 @@ import { useConversationMessages } from '@/hooks/use-conversation-messages';
 import { usePeerPresence } from '@/hooks/use-peer-presence';
 import { useTypingIndicator } from '@/hooks/use-typing-indicator';
 import { getConversationSummary } from '@/services/conversation-service';
+import { requestCallPermissions, isCallMediaRuntimeSupported } from '@/services/call-media-runtime';
+import { startOutgoingVoiceCall } from '@/services/call-service';
 import { subscribeToGroupMembershipEvents } from '@/services/group-membership-events';
 import { getGroupAvatarPublicUrl } from '@/services/group-service';
 import { chooseChatImageFromLibrary, takeChatPhoto } from '@/services/media-service';
@@ -128,6 +131,7 @@ export default function ConversationScreen() {
   const [replyTarget, setReplyTarget] = useState<ChatMessage | null>(null);
   const [editingMessage, setEditingMessage] = useState<ChatMessage | null>(null);
   const [isDeletingMessage, setIsDeletingMessage] = useState(false);
+  const [isStartingVoiceCall, setIsStartingVoiceCall] = useState(false);
   const [focusedMessageId, setFocusedMessageId] = useState<string | null>(requestedFocusMessageId ?? null);
   const messageListRef = useRef<FlatList<ChatMessage> | null>(null);
   const wasOnlineRef = useRef(isOnline);
@@ -705,6 +709,59 @@ export default function ConversationScreen() {
     }
   };
 
+  const startVoiceCall = async () => {
+    if (!conversationId || !isDirectConversation || isStartingVoiceCall) return;
+    if (!isOnline) {
+      Alert.alert('Connect to call', 'Connect to the internet before starting a voice call.');
+      return;
+    }
+    if (relationship?.messaging_available !== true) {
+      Alert.alert('Calling unavailable', 'Calling is available only for an active direct-chat contact.');
+      return;
+    }
+    if (!isCallMediaRuntimeSupported()) {
+      Alert.alert('Android build required', 'Install the current PulseChat Android preview build to test calls.');
+      return;
+    }
+
+    setIsStartingVoiceCall(true);
+    try {
+      const permission = await requestCallPermissions('voice');
+      if (!permission.canStart) {
+        const actions = permission.microphone === 'blocked'
+          ? [
+              { text: 'Cancel', style: 'cancel' as const },
+              { text: 'Open settings', onPress: () => void Linking.openSettings() },
+            ]
+          : [{ text: 'OK' }];
+        Alert.alert(
+          'Microphone access needed',
+          'Allow microphone access so the other person can hear you during the call.',
+          actions,
+        );
+        return;
+      }
+
+      const call = await startOutgoingVoiceCall(conversationId);
+      router.push({
+        pathname: '/call/[callSessionId]',
+        params: {
+          callSessionId: call.call_session_id,
+          conversationId,
+          peerName: name,
+          ringExpiresAt: call.ring_expires_at,
+        },
+      } as unknown as Href);
+    } catch (error) {
+      Alert.alert(
+        'Unable to start call',
+        error instanceof Error ? error.message : 'Please try again.',
+      );
+    } finally {
+      setIsStartingVoiceCall(false);
+    }
+  };
+
   const contextMessage = editingMessage ?? replyTarget;
   const contextTitle = editingMessage
     ? (editingMessage.message_type === 'image' ? 'Edit photo caption' : 'Edit message')
@@ -743,6 +800,25 @@ export default function ConversationScreen() {
             <AppText variant="micro" tone="secondary">{headerSubtitle}</AppText>
           </View>
         </View>
+        {Platform.OS === 'android' && isDirectConversation ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Start voice call"
+            accessibilityState={{
+              disabled: !isOnline || relationship?.messaging_available !== true || isStartingVoiceCall,
+              busy: isStartingVoiceCall,
+            }}
+            disabled={!isOnline || relationship?.messaging_available !== true || isStartingVoiceCall}
+            hitSlop={8}
+            onPress={() => void startVoiceCall()}
+            style={styles.roundButton}>
+            {isStartingVoiceCall ? (
+              <ActivityIndicator accessibilityLabel="Starting voice call" accessibilityRole="progressbar" size="small" color={theme.colors.primary} />
+            ) : (
+              <AppIcon name={{ ios: 'phone.fill', android: 'call', web: 'call' }} size={22} color={theme.colors.primary} />
+            )}
+          </Pressable>
+        ) : null}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={isMuted ? 'Unmute this chat' : 'Mute this chat'}
@@ -796,7 +872,7 @@ export default function ConversationScreen() {
           </View>
         </View>
       ) : (
-        <KeyboardAvoidingView style={styles.chatBody} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={styles.chatBody} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
           {isDirectConversation && relationship?.messaging_available === false ? (
             <View style={[styles.privacyBanner, { backgroundColor: theme.colors.surfaceMuted, borderBottomColor: theme.colors.border }]}>
               <View style={styles.privacyBannerCopy}>

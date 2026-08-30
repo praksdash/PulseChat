@@ -1,6 +1,7 @@
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
 import { emitConversationActivity } from '@/services/conversation-events';
+import { emitCallSignal, type CallSignalEvent } from '@/services/call-events';
 import { emitInboxMessage, type InboxMessageEvent } from '@/services/inbox-message-events';
 import { emitGroupMembershipEvent } from '@/services/group-membership-events';
 import { markAllPendingDelivered, markConversationDelivered } from '@/services/receipt-service';
@@ -36,6 +37,53 @@ function parseInboxMessage(event: unknown): InboxMessageEvent | null {
     messageId,
     senderId,
     createdAt,
+  };
+}
+
+function parseCallSignal(
+  event: unknown,
+  type: CallSignalEvent['type'],
+): CallSignalEvent | null {
+  const payload = extractPayload(event);
+  if (!payload) return null;
+
+  const callSessionId = payload.call_session_id;
+  const conversationId = payload.conversation_id;
+  const callerUserId = payload.caller_user_id;
+  const calleeUserId = payload.callee_user_id;
+  const callType = payload.call_type;
+  const status = payload.status;
+  const ringExpiresAt = payload.ring_expires_at;
+  const version = payload.version;
+  const allowedStatuses = new Set([
+    'ringing', 'accepted', 'active', 'declined', 'cancelled', 'missed', 'ended', 'failed',
+  ]);
+
+  if (
+    typeof callSessionId !== 'string'
+    || typeof conversationId !== 'string'
+    || typeof callerUserId !== 'string'
+    || typeof calleeUserId !== 'string'
+    || (callType !== 'voice' && callType !== 'video')
+    || typeof status !== 'string'
+    || !allowedStatuses.has(status)
+    || typeof ringExpiresAt !== 'string'
+    || typeof version !== 'number'
+    || !Number.isSafeInteger(version)
+  ) {
+    return null;
+  }
+
+  return {
+    type,
+    callSessionId,
+    conversationId,
+    callerUserId,
+    calleeUserId,
+    callType,
+    status: status as CallSignalEvent['status'],
+    ringExpiresAt,
+    version,
   };
 }
 
@@ -99,6 +147,14 @@ export function subscribeToUserInbox(userId: string) {
             type: 'message',
             conversationId,
           });
+        })
+        .on('broadcast', { event: 'incoming_call' }, (event: unknown) => {
+          const signal = parseCallSignal(event, 'incoming_call');
+          if (signal && !disposed) emitCallSignal(signal);
+        })
+        .on('broadcast', { event: 'call_state_changed' }, (event: unknown) => {
+          const signal = parseCallSignal(event, 'call_state_changed');
+          if (signal && !disposed) emitCallSignal(signal);
         })
         .subscribe((status: string, error?: Error) => {
           if (disposed) return;

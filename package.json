@@ -19,6 +19,7 @@
     "aes-js": "3.1.2",
     "base64-arraybuffer": "^1.0.2",
     "expo": "~57.0.13",
+    "expo-audio": "~57.0.4",
     "expo-constants": "~57.0.11",
     "expo-dev-client": "~57.0.12",
     "expo-device": "~57.0.1",
@@ -107,7 +108,15 @@
     "audit:calls:native": "node scripts/phase27-4-call-native-audit.mjs",
     "check:android:phase27-4": "node scripts/phase24-expo-export.mjs android dist-phase27-4-android-check",
     "check:web:phase27-4": "node scripts/phase24-expo-export.mjs web dist-phase27-4-web-check",
-    "qa:phase27-4": "npm run vendor:noble-ciphers && npm run verify:security && npm run qa:preflight:source && npm run audit:accessibility && npm run release:audit:source && npm run check:android:native:source && npm run play:audit:source && npm run ops:audit:source && npm run audit:calls:native && npm run check:android:phase27-4 && npm run check:web:phase27-4"
+    "qa:phase27-4": "npm run vendor:noble-ciphers && npm run verify:security && npm run qa:preflight:source && npm run audit:accessibility && npm run release:audit:source && npm run check:android:native:source && npm run play:audit:source && npm run ops:audit:source && npm run audit:calls:native && npm run check:android:phase27-4 && npm run check:web:phase27-4",
+    "audit:calls:outgoing": "node scripts/phase27-5-outgoing-call-audit.mjs",
+    "check:android:phase27-5": "node scripts/phase24-expo-export.mjs android dist-phase27-5-android-check",
+    "check:web:phase27-5": "node scripts/phase24-expo-export.mjs web dist-phase27-5-web-check",
+    "qa:phase27-5": "npm run vendor:noble-ciphers && npm run verify:security && npm run qa:preflight:source && npm run audit:accessibility && npm run release:audit:source && npm run check:android:native:source && npm run play:audit:source && npm run ops:audit:source && npm run audit:calls:native && npm run audit:calls:outgoing && npm run check:android:phase27-5 && npm run check:web:phase27-5",
+    "audit:calls:incoming": "node scripts/phase27-6-incoming-call-audit.mjs",
+    "check:android:phase27-6": "node scripts/phase24-expo-export.mjs android dist-phase27-6-android-check",
+    "check:web:phase27-6": "node scripts/phase24-expo-export.mjs web dist-phase27-6-web-check",
+    "qa:phase27-6": "npm run vendor:noble-ciphers && npm run verify:security && npm run qa:preflight:source && npm run audit:accessibility && npm run release:audit:source && npm run check:android:native:source && npm run play:audit:source && npm run ops:audit:source && npm run audit:calls:native && npm run audit:calls:outgoing && npm run audit:calls:incoming && npm run check:android:phase27-6 && npm run check:web:phase27-6"
   },
   "private": true
 }

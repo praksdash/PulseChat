@@ -207,6 +207,73 @@ export type Database = {
         };
         Relationships: [];
       };
+      call_sessions: {
+        Row: {
+          id: string;
+          conversation_id: string;
+          caller_user_id: string;
+          callee_user_id: string;
+          call_type: 'voice' | 'video';
+          status: 'ringing' | 'accepted' | 'active' | 'declined' | 'cancelled' | 'missed' | 'ended' | 'failed';
+          ring_expires_at: string;
+          answered_at: string | null;
+          connected_at: string | null;
+          ended_at: string | null;
+          ended_by_user_id: string | null;
+          created_at: string;
+          updated_at: string;
+          version: number;
+        };
+        Insert: {
+          id?: string;
+          conversation_id: string;
+          caller_user_id: string;
+          callee_user_id: string;
+          call_type?: 'voice' | 'video';
+          status?: 'ringing' | 'accepted' | 'active' | 'declined' | 'cancelled' | 'missed' | 'ended' | 'failed';
+          ring_expires_at?: string;
+          answered_at?: string | null;
+          connected_at?: string | null;
+          ended_at?: string | null;
+          ended_by_user_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          version?: number;
+        };
+        Update: {
+          status?: 'ringing' | 'accepted' | 'active' | 'declined' | 'cancelled' | 'missed' | 'ended' | 'failed';
+          answered_at?: string | null;
+          connected_at?: string | null;
+          ended_at?: string | null;
+          ended_by_user_id?: string | null;
+          updated_at?: string;
+          version?: number;
+        };
+        Relationships: [];
+      };
+      call_participants: {
+        Row: {
+          call_session_id: string;
+          user_id: string;
+          participant_role: 'caller' | 'callee';
+          joined_at: string | null;
+          left_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          call_session_id: string;
+          user_id: string;
+          participant_role: 'caller' | 'callee';
+          joined_at?: string | null;
+          left_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          joined_at?: string | null;
+          left_at?: string | null;
+        };
+        Relationships: [];
+      };
       conversation_members: {
         Row: {
           conversation_id: string;
@@ -782,6 +849,44 @@ export type Database = {
       set_message_reaction: {
         Args: { target_message_id: string; target_emoji?: string | null };
         Returns: string | null;
+      };
+
+      start_outgoing_voice_call: {
+        Args: { target_conversation_id: string };
+        Returns: Array<{
+          call_session_id: string;
+          conversation_id: string;
+          caller_user_id: string;
+          callee_user_id: string;
+          call_type: 'voice';
+          status: 'ringing';
+          ring_expires_at: string;
+          created_at: string;
+          version: number;
+        }>;
+      };
+      cancel_my_outgoing_call: {
+        Args: { target_call_session_id: string };
+        Returns: Array<{
+          call_session_id: string;
+          status: 'declined' | 'cancelled' | 'missed' | 'ended' | 'failed';
+          ended_at: string | null;
+          version: number;
+        }>;
+      };
+      get_my_incoming_voice_call: {
+        Args: Record<PropertyKey, never>;
+        Returns: Array<{
+          call_session_id: string;
+          conversation_id: string;
+          caller_user_id: string;
+          callee_user_id: string;
+          call_type: 'voice';
+          status: 'ringing';
+          ring_expires_at: string;
+          created_at: string;
+          version: number;
+        }>;
       };
 
       create_group_conversation: {

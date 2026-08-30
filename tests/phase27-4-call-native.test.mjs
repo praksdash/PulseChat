@@ -25,6 +25,15 @@ test('Phase 27.4 permission adapter blocks only required media access', () => {
   assert.match(runtime, /canStart: microphone === 'granted' && cameraReady/);
 });
 
+test('Phase 27.5 keeps image-picker from removing Android microphone permission', () => {
+  const appJson = JSON.parse(read('app.json'));
+  const imagePickerPlugin = appJson.expo.plugins.find(
+    (plugin) => Array.isArray(plugin) && plugin[0] === 'expo-image-picker',
+  );
+  assert.match(imagePickerPlugin[1].microphonePermission, /voice calls/);
+  assert.notEqual(imagePickerPlugin[1].microphonePermission, false);
+});
+
 test('Phase 27.4 initializes media without prompting on startup', () => {
   const rootLayout = read('src/app/_layout.tsx');
   assert.match(rootLayout, /initializeCallMediaRuntime\(\)/);
@@ -37,4 +46,3 @@ test('Phase 27.4 keeps native WebRTC out of the Web fallback', () => {
   assert.match(fallback, /supported: false/);
   assert.match(fallback, /Calling is supported only in the PulseChat Android build/);
 });
-

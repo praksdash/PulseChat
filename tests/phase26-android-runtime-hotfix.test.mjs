@@ -18,8 +18,20 @@ test('Android authenticated requests retain the current in-memory session token'
   assert.match(supabaseClient, /requestUrl\.pathname\.startsWith\('\/auth\/v1\/'\)/);
   assert.match(supabaseClient, /existingAuthorization !== publishableKeyAuthorization/);
   assert.match(supabaseClient, /Bearer \$\{activeNativeAccessToken\}/);
+  assert.match(supabaseClient, /supabase\.realtime\.setAuth\(activeNativeAccessToken\)/);
   assert.match(authProvider, /setSupabaseSessionAccessToken\(nextSession\?\.access_token\)/);
   assert.match(authProvider, /if \(data\.session\) applySession\(data\.session\)/);
+});
+
+test('Android secure-session keys restore as Uint8Array values', () => {
+  const supabaseClient = read('src/lib/supabase.ts');
+
+  // aes-js 3 returns number[] at runtime; noble-ciphers correctly requires a
+  // Uint8Array key. Both existing-key paths must normalize the value.
+  assert.equal(
+    supabaseClient.match(/Uint8Array\.from\(aesjs\.utils\.hex\.toBytes\(/g)?.length,
+    2,
+  );
 });
 
 test('Android restored sessions are verified without rejecting offline users', () => {

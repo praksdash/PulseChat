@@ -63,6 +63,13 @@ export function auditCallNative(root = projectRoot) {
     failures.push('The microphone permission copy must explain calling.');
   }
 
+  const imagePickerPlugin = expo.plugins?.find(
+    (plugin) => Array.isArray(plugin) && plugin[0] === 'expo-image-picker',
+  );
+  if (!imagePickerPlugin?.[1]?.microphonePermission?.includes('voice calls')) {
+    failures.push('expo-image-picker must not remove Android RECORD_AUDIO needed for calls.');
+  }
+
   for (const permission of [
     'android.permission.CAMERA',
     'android.permission.RECORD_AUDIO',
@@ -124,4 +131,3 @@ function run() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) run();
-

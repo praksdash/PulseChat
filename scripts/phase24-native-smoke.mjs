@@ -69,6 +69,7 @@ try {
   requireMatch(path.join(androidRoot, 'app', 'src', 'main', 'AndroidManifest.xml'), /android\.permission\.BLUETOOTH_CONNECT/, 'Generated manifest is missing BLUETOOTH_CONNECT.', failures);
   requireMatch(path.join(androidRoot, 'app', 'src', 'main', 'AndroidManifest.xml'), /android\.permission\.POST_NOTIFICATIONS/, 'Generated manifest is missing POST_NOTIFICATIONS.', failures);
   requireMatch(path.join(androidRoot, 'app', 'src', 'main', 'AndroidManifest.xml'), /io\.livekit\.reactnative\.expo\.ANDROID_AUDIO_TYPE[^>]+android:value=["']communication["']/, 'Generated manifest is missing the LiveKit communication-audio configuration.', failures);
+  requireMatch(path.join(androidRoot, 'app', 'src', 'main', 'AndroidManifest.xml'), /android:windowSoftInputMode=["'][^"']*adjustResize[^"']*["']/, 'Generated Android activity does not resize for the software keyboard.', failures);
   requireMatch(path.join(androidRoot, 'app', 'src', 'main', 'res', 'mipmap-anydpi-v26', 'ic_launcher.xml'), /adaptive-icon/, 'Generated adaptive launcher icon is missing.', failures);
 
   const resourceRoot = path.join(androidRoot, 'app', 'src', 'main', 'res');
@@ -89,7 +90,7 @@ try {
   if (failures.length > 0) process.exitCode = 1;
   else {
     process.stdout.write(`[PASS] Android native prebuild generated ${sourceOnly ? 'source-only' : 'configured'} release inputs.\n`);
-    process.stdout.write('[PASS] applicationId, version, messaging/call permissions, LiveKit audio, assets, and Firebase wiring are consistent.\n');
+    process.stdout.write('[PASS] applicationId, version, keyboard resize, messaging/call permissions, LiveKit audio, assets, and Firebase wiring are consistent.\n');
   }
 } catch (error) {
   process.stderr.write(`[FAIL] ${error instanceof Error ? error.message : String(error)}\n`);

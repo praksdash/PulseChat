@@ -16,14 +16,16 @@ but Phase 25 still requires the exact AAB, Play forms and controlled-beta proof.
 
 Phase 27.1 selected the narrow Android one-to-one call scope and LiveKit Cloud
 media provider. Phase 27.2 added the call-session/participant schema and RLS;
-Phase 27.3 added server-side token issuance. Phase 27.4 is the current
-micro-phase: pinned Android LiveKit native integration, permissions, and
-platform-safe runtime boundaries only. Phase 26 remains the stable application
-baseline.
+Phase 27.3 added server-side token issuance; Phase 27.4 pinned the Android
+LiveKit native integration and permission/runtime boundaries; Phase 27.5 added
+caller-bound outgoing voice calls and the Android keyboard visibility fix.
+Phase 27.6 is the current micro-phase: private foreground incoming-call
+signaling, missed-event reconciliation, and a bounded ringtone screen. Phase 26
+remains the stable application baseline.
 
-Phase 27.5 must not start until a new EAS preview APK from the Phase 27.4
-revision installs/opens on Android without startup permission prompts or
-regressions in the existing messaging flows.
+Phase 27.7 must not start until the Phase 27.6 migration verifies and a new EAS
+preview APK on two phones passes foreground incoming signaling, correct caller
+identity, silence, caller cancellation, and 45-second expiry.
 
 No later Phase 27 micro-phase starts automatically. Complete and review each
 small objective independently, while continuing to track every open Phase

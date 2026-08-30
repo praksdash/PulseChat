@@ -28,6 +28,7 @@
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"
       ],
+      "softwareKeyboardLayoutMode": "resize",
       "predictiveBackGestureEnabled": false,
       "package": "com.prakashdash.pulsechat",
       "googleServicesFile": "./google-services.json"
@@ -63,7 +64,7 @@
         {
           "photosPermission": "Allow PulseChat to access your photos so you can choose images to send in chats or use as your profile picture.",
           "cameraPermission": "Allow PulseChat to use your camera so you can take photos to send in chats.",
-          "microphonePermission": false
+          "microphonePermission": "Allow PulseChat to use your microphone for voice calls."
         }
       ],
       [

@@ -2,7 +2,7 @@ import { Stack } from 'expo-router';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 
-import { PushNotificationBridge } from '@/components/auth';
+import { IncomingCallBridge, PushNotificationBridge } from '@/components/auth';
 import { ConnectivityBanner } from '@/components/ui';
 import { useAuth } from '@/hooks/use-auth';
 import { subscribeToUserInbox } from '@/services/inbox-realtime-service';
@@ -26,6 +26,7 @@ export default function AppLayout() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
       <PushNotificationBridge />
+      <IncomingCallBridge />
       <ConnectivityBanner />
       <Stack
         initialRouteName="(tabs)"
@@ -35,6 +36,8 @@ export default function AppLayout() {
         }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="chat/[conversationId]" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="call/[callSessionId]" options={{ animation: 'fade' }} />
+        <Stack.Screen name="incoming-call/[callSessionId]" options={{ animation: 'fade' }} />
         <Stack.Screen name="profile/edit" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="profile/settings" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="profile/appearance" options={{ animation: 'slide_from_right' }} />

@@ -38,6 +38,12 @@ export function setSupabaseSessionAccessToken(accessToken: string | null | undef
   activeNativeAccessToken = typeof accessToken === 'string' && accessToken.trim()
     ? accessToken.trim()
     : null;
+
+  if (Platform.OS !== 'web') {
+    void supabase.realtime.setAuth(activeNativeAccessToken).catch((error) => {
+      console.warn('Unable to update Realtime authentication:', error);
+    });
+  }
 }
 
 // Expo SecureStore has a small per-value limit on some platforms. Supabase's
@@ -52,7 +58,11 @@ class LargeSecureStore {
 
     const operation = (async () => {
       const existing = await SecureStore.getItemAsync(storageKey);
-      if (existing) return aesjs.utils.hex.toBytes(existing);
+      // aes-js 3 returns a plain number[] at runtime even though its TypeScript
+      // declaration reports Uint8Array. The secure-envelope implementation
+      // intentionally rejects non-Uint8Array keys, so normalize every restored
+      // key before decrypting a native session.
+      if (existing) return Uint8Array.from(aesjs.utils.hex.toBytes(existing));
 
       const generated = crypto.getRandomValues(new Uint8Array(32));
       await SecureStore.setItemAsync(storageKey, aesjs.utils.hex.fromBytes(generated));
@@ -79,7 +89,7 @@ class LargeSecureStore {
     const encryptionKeyHex = await SecureStore.getItemAsync(storageKey);
     if (!encryptionKeyHex) return null;
 
-    const encryptionKey = aesjs.utils.hex.toBytes(encryptionKeyHex);
+    const encryptionKey = Uint8Array.from(aesjs.utils.hex.toBytes(encryptionKeyHex));
     try {
       return decryptAuthenticatedString(encryptionKey, value, storageKey);
     } catch {

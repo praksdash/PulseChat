@@ -53,6 +53,7 @@ test('Phase 24 native smoke uses a permission-safe Windows junction', () => {
   assert.match(nativeSmoke, /String\(name\)\.split\(path\.sep\)\.join\('\/'\)/);
   assert.match(nativeSmoke, /android\\\.permission\\\.RECORD_AUDIO/);
   assert.match(nativeSmoke, /ANDROID_AUDIO_TYPE/);
+  assert.match(nativeSmoke, /adjustResize/);
 });
 
 test('Phase 24 identity validator rejects remote implicit versioning', () => {
