@@ -33,5 +33,8 @@ export async function startCallAudioSession() {
   throw new Error('Calling is supported only in the PulseChat Android build.');
 }
 
-export async function stopCallAudioSession() {}
+export async function setCallSpeakerEnabled(_enabled: boolean) {
+  throw new Error('Calling is supported only in the PulseChat Android build.');
+}
 
+export async function stopCallAudioSession() {}

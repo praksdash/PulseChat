@@ -42,6 +42,19 @@ export type IncomingVoiceCall = {
   caller_avatar_path: string | null;
 };
 
-export type OutgoingVoiceRoom = {
-  disconnect: () => Promise<void>;
+export type VoiceCallState = {
+  call_session_id: string;
+  status: CallSessionStatus;
+  answered_at: string | null;
+  connected_at: string | null;
+  ended_at: string | null;
+  version: number;
 };
+
+export type VoiceCallRoom = {
+  disconnect: () => Promise<void>;
+  setMicrophoneMuted: (muted: boolean) => Promise<void>;
+  setSpeakerEnabled: (enabled: boolean) => Promise<void>;
+};
+
+export type OutgoingVoiceRoom = VoiceCallRoom;

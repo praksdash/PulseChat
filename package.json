@@ -53,7 +53,7 @@
   "devDependencies": {
     "@types/aes-js": "^3.1.4",
     "@types/react": "~19.2.2",
-    "eas-cli": "22.0.0",
+    "eas-cli": "23.2.0",
     "esbuild": "0.25.11",
     "eslint": "^9.39.5",
     "eslint-config-expo": "~57.0.2",
@@ -116,7 +116,11 @@
     "audit:calls:incoming": "node scripts/phase27-6-incoming-call-audit.mjs",
     "check:android:phase27-6": "node scripts/phase24-expo-export.mjs android dist-phase27-6-android-check",
     "check:web:phase27-6": "node scripts/phase24-expo-export.mjs web dist-phase27-6-web-check",
-    "qa:phase27-6": "npm run vendor:noble-ciphers && npm run verify:security && npm run qa:preflight:source && npm run audit:accessibility && npm run release:audit:source && npm run check:android:native:source && npm run play:audit:source && npm run ops:audit:source && npm run audit:calls:native && npm run audit:calls:outgoing && npm run audit:calls:incoming && npm run check:android:phase27-6 && npm run check:web:phase27-6"
+    "qa:phase27-6": "npm run vendor:noble-ciphers && npm run verify:security && npm run qa:preflight:source && npm run audit:accessibility && npm run release:audit:source && npm run check:android:native:source && npm run play:audit:source && npm run ops:audit:source && npm run audit:calls:native && npm run audit:calls:outgoing && npm run audit:calls:incoming && npm run check:android:phase27-6 && npm run check:web:phase27-6",
+    "audit:calls:controls": "node scripts/phase27-7-call-controls-audit.mjs",
+    "check:android:phase27-7": "node scripts/phase24-expo-export.mjs android dist-phase27-7-android-check",
+    "check:web:phase27-7": "node scripts/phase24-expo-export.mjs web dist-phase27-7-web-check",
+    "qa:phase27-7": "npm run vendor:noble-ciphers && npm run verify:security && npm run qa:preflight:source && npm run audit:accessibility && npm run release:audit:source && npm run check:android:native:source && npm run play:audit:source && npm run ops:audit:source && npm run audit:calls:native && npm run audit:calls:outgoing && npm run audit:calls:incoming && npm run audit:calls:controls && npm run check:android:phase27-7 && npm run check:web:phase27-7"
   },
   "private": true
 }

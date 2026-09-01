@@ -888,6 +888,50 @@ export type Database = {
           version: number;
         }>;
       };
+      accept_my_incoming_voice_call: {
+        Args: { target_call_session_id: string };
+        Returns: Array<{
+          call_session_id: string;
+          status: 'ringing' | 'accepted' | 'active' | 'declined' | 'cancelled' | 'missed' | 'ended' | 'failed';
+          answered_at: string | null;
+          connected_at: string | null;
+          ended_at: string | null;
+          version: number;
+        }>;
+      };
+      decline_my_incoming_voice_call: {
+        Args: { target_call_session_id: string };
+        Returns: Array<{
+          call_session_id: string;
+          status: 'ringing' | 'accepted' | 'active' | 'declined' | 'cancelled' | 'missed' | 'ended' | 'failed';
+          answered_at: string | null;
+          connected_at: string | null;
+          ended_at: string | null;
+          version: number;
+        }>;
+      };
+      mark_my_voice_call_connected: {
+        Args: { target_call_session_id: string };
+        Returns: Array<{
+          call_session_id: string;
+          status: 'ringing' | 'accepted' | 'active' | 'declined' | 'cancelled' | 'missed' | 'ended' | 'failed';
+          answered_at: string | null;
+          connected_at: string | null;
+          ended_at: string | null;
+          version: number;
+        }>;
+      };
+      end_my_voice_call: {
+        Args: { target_call_session_id: string };
+        Returns: Array<{
+          call_session_id: string;
+          status: 'ringing' | 'accepted' | 'active' | 'declined' | 'cancelled' | 'missed' | 'ended' | 'failed';
+          answered_at: string | null;
+          connected_at: string | null;
+          ended_at: string | null;
+          version: number;
+        }>;
+      };
 
       create_group_conversation: {
         Args: { group_title: string; member_user_ids?: string[] };

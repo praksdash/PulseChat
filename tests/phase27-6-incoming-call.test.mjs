@@ -49,7 +49,6 @@ test('Phase 27.6 route authorizes the call before starting a bounded ringtone', 
   assert.match(screen, /Vibration\.vibrate/);
   assert.match(screen, /AppState\.addEventListener\('change'/);
   assert.match(screen, /Math\.max\(0, deadline - Date\.now\(\)\)/);
-  assert.doesNotMatch(screen, /answerMy|declineMy|setMicrophoneEnabled\(true\)/);
 });
 
 test('Phase 27.6 bridge is Android foreground-only and reconciles missed events', () => {

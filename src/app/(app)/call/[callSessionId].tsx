@@ -3,13 +3,29 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { VoiceCallControls } from '@/components/calls';
 import { AppButton, AppIcon, AppText, Avatar } from '@/components/ui';
 import { connectOutgoingVoiceRoom } from '@/services/call-room-runtime';
-import { cancelMyOutgoingCall, issueCallJoinCredentials } from '@/services/call-service';
+import {
+  cancelMyOutgoingCall,
+  endMyVoiceCall,
+  issueCallJoinCredentials,
+  markMyVoiceCallConnected,
+} from '@/services/call-service';
+import { monitorMyVoiceCall } from '@/services/call-state-monitor';
 import { useAppTheme } from '@/theme';
-import type { OutgoingVoiceRoom } from '@/types/call';
+import type { CallSessionStatus, VoiceCallRoom } from '@/types/call';
 
-type CallStage = 'connecting' | 'calling' | 'ending' | 'error';
+type CallStage = 'connecting' | 'calling' | 'joining' | 'active' | 'ending' | 'error';
+type BusyControl = 'mute' | 'speaker' | 'end' | null;
+
+const terminalStatuses = new Set<CallSessionStatus>([
+  'declined',
+  'cancelled',
+  'missed',
+  'ended',
+  'failed',
+]);
 
 function firstParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
@@ -29,8 +45,14 @@ export default function OutgoingVoiceCallScreen() {
   const ringExpiresAt = firstParam(params.ringExpiresAt);
 
   const [stage, setStage] = useState<CallStage>('connecting');
+  const [callStatus, setCallStatus] = useState<CallSessionStatus>('ringing');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const roomRef = useRef<OutgoingVoiceRoom | null>(null);
+  const [controlError, setControlError] = useState<string | null>(null);
+  const [isMuted, setIsMuted] = useState(false);
+  const [isSpeakerEnabled, setIsSpeakerEnabled] = useState(false);
+  const [busyControl, setBusyControl] = useState<BusyControl>(null);
+  const roomRef = useRef<VoiceCallRoom | null>(null);
+  const callStatusRef = useRef<CallSessionStatus>('ringing');
   const finalizingRef = useRef(false);
   const mountedRef = useRef(true);
 
@@ -49,20 +71,40 @@ export default function OutgoingVoiceCallScreen() {
     router.replace('/chats');
   }, [conversationId, peerName]);
 
-  const finishOutgoingCall = useCallback(async () => {
-    if (finalizingRef.current) return;
-    finalizingRef.current = true;
-    if (mountedRef.current) setStage('ending');
-
+  const disconnectRoom = useCallback(async () => {
     const room = roomRef.current;
     roomRef.current = null;
     await room?.disconnect().catch(() => undefined);
+  }, []);
+
+  const finishFromRemote = useCallback(async () => {
+    if (finalizingRef.current) return;
+    finalizingRef.current = true;
+    if (mountedRef.current) setStage('ending');
+    await disconnectRoom();
+    if (mountedRef.current) returnToConversation();
+  }, [disconnectRoom, returnToConversation]);
+
+  const finishByUser = useCallback(async () => {
+    if (finalizingRef.current) return;
+    finalizingRef.current = true;
+    if (mountedRef.current) {
+      setBusyControl('end');
+      setStage('ending');
+    }
+    await disconnectRoom();
 
     if (callSessionId) {
-      await cancelMyOutgoingCall(callSessionId).catch(() => undefined);
+      if (callStatusRef.current === 'ringing') {
+        await cancelMyOutgoingCall(callSessionId)
+          .catch(() => endMyVoiceCall(callSessionId))
+          .catch(() => undefined);
+      } else {
+        await endMyVoiceCall(callSessionId).catch(() => undefined);
+      }
     }
     if (mountedRef.current) returnToConversation();
-  }, [callSessionId, returnToConversation]);
+  }, [callSessionId, disconnectRoom, returnToConversation]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -78,20 +120,48 @@ export default function OutgoingVoiceCallScreen() {
       return undefined;
     }
 
+    return monitorMyVoiceCall(callSessionId, ({ status }) => {
+      callStatusRef.current = status;
+      setCallStatus(status);
+      if (terminalStatuses.has(status)) {
+        void finishFromRemote();
+      } else if (status === 'active') {
+        setStage('active');
+      } else if (status === 'accepted') {
+        setStage('joining');
+      } else if (roomRef.current) {
+        setStage('calling');
+      }
+    });
+  }, [callSessionId, finishFromRemote]);
+
+  useEffect(() => {
+    if (!callSessionId) return undefined;
+
     let disposed = false;
     void (async () => {
       try {
         const credentials = await issueCallJoinCredentials(callSessionId);
         const room = await connectOutgoingVoiceRoom(credentials);
-        if (disposed) {
+        if (disposed || finalizingRef.current) {
           await room.disconnect();
           return;
         }
         roomRef.current = room;
-        setStage('calling');
+        const state = await markMyVoiceCallConnected(callSessionId);
+        if (disposed || finalizingRef.current) return;
+        callStatusRef.current = state.status;
+        setCallStatus(state.status);
+        setStage(
+          state.status === 'active'
+            ? 'active'
+            : state.status === 'accepted'
+              ? 'joining'
+              : 'calling',
+        );
       } catch (error) {
-        if (disposed) return;
-        await cancelMyOutgoingCall(callSessionId).catch(() => undefined);
+        if (disposed || finalizingRef.current) return;
+        await endMyVoiceCall(callSessionId).catch(() => undefined);
         setErrorMessage(
           error instanceof Error ? error.message : 'Unable to connect this voice call.',
         );
@@ -108,26 +178,68 @@ export default function OutgoingVoiceCallScreen() {
   }, [callSessionId]);
 
   useEffect(() => {
-    if (!ringExpiresAt || stage === 'error' || stage === 'ending') return undefined;
+    if (!ringExpiresAt || callStatus !== 'ringing') return undefined;
     const deadline = Date.parse(ringExpiresAt);
     if (!Number.isFinite(deadline)) return undefined;
     const timer = setTimeout(
-      () => void finishOutgoingCall(),
+      () => void finishByUser(),
       Math.max(0, deadline - Date.now()) + 150,
     );
     return () => clearTimeout(timer);
-  }, [finishOutgoingCall, ringExpiresAt, stage]);
+  }, [callStatus, finishByUser, ringExpiresAt]);
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      void finishOutgoingCall();
+      void finishByUser();
       return true;
     });
     return () => subscription.remove();
-  }, [finishOutgoingCall]);
+  }, [finishByUser]);
+
+  const toggleMute = useCallback(async () => {
+    const room = roomRef.current;
+    if (!room || busyControl) return;
+    const nextMuted = !isMuted;
+    setBusyControl('mute');
+    setControlError(null);
+    try {
+      await room.setMicrophoneMuted(nextMuted);
+      setIsMuted(nextMuted);
+    } catch {
+      setControlError('Unable to change the microphone right now.');
+    } finally {
+      setBusyControl(null);
+    }
+  }, [busyControl, isMuted]);
+
+  const toggleSpeaker = useCallback(async () => {
+    const room = roomRef.current;
+    if (!room || busyControl) return;
+    const nextSpeaker = !isSpeakerEnabled;
+    setBusyControl('speaker');
+    setControlError(null);
+    try {
+      await room.setSpeakerEnabled(nextSpeaker);
+      setIsSpeakerEnabled(nextSpeaker);
+    } catch {
+      setControlError('That audio output is unavailable on this phone.');
+    } finally {
+      setBusyControl(null);
+    }
+  }, [busyControl, isSpeakerEnabled]);
+
+  const statusLabel = stage === 'connecting'
+    ? 'Connecting securely…'
+    : stage === 'calling'
+      ? 'Calling…'
+      : stage === 'joining'
+        ? 'Connecting audio…'
+        : stage === 'active'
+          ? 'Voice call connected'
+          : 'Ending call…';
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.colors.background }]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.colors.background }]}> 
       <View style={styles.content}>
         <View style={styles.identity}>
           <Avatar name={peerName} size={112} />
@@ -140,24 +252,35 @@ export default function OutgoingVoiceCallScreen() {
             </AppText>
           ) : (
             <View style={styles.statusRow} accessibilityLiveRegion="polite">
-              {stage === 'connecting' ? (
+              {stage === 'connecting' || stage === 'joining' ? (
                 <ActivityIndicator size="small" color={theme.colors.primary} />
               ) : null}
-              <AppText tone="secondary">
-                {stage === 'connecting'
-                  ? 'Connecting securely…'
-                  : stage === 'ending'
-                    ? 'Ending call…'
-                    : 'Calling…'}
+              <AppText tone={stage === 'active' ? 'success' : 'secondary'}>
+                {statusLabel}
               </AppText>
             </View>
           )}
+          {controlError ? (
+            <AppText tone="danger" variant="caption" accessibilityRole="alert">
+              {controlError}
+            </AppText>
+          ) : null}
         </View>
 
         {stage === 'error' ? (
           <View style={styles.errorAction}>
             <AppButton label="Back to chat" variant="secondary" onPress={returnToConversation} />
           </View>
+        ) : stage === 'joining' || stage === 'active' ? (
+          <VoiceCallControls
+            isMuted={isMuted}
+            isSpeakerEnabled={isSpeakerEnabled}
+            mediaDisabled={stage !== 'active'}
+            busyControl={busyControl}
+            onToggleMute={() => void toggleMute()}
+            onToggleSpeaker={() => void toggleSpeaker()}
+            onEnd={() => void finishByUser()}
+          />
         ) : (
           <View style={styles.callActions}>
             <Pressable
@@ -165,7 +288,7 @@ export default function OutgoingVoiceCallScreen() {
               accessibilityLabel="Cancel voice call"
               accessibilityState={{ disabled: stage === 'ending', busy: stage === 'ending' }}
               disabled={stage === 'ending'}
-              onPress={() => void finishOutgoingCall()}
+              onPress={() => void finishByUser()}
               style={({ pressed }) => [
                 styles.endButton,
                 { backgroundColor: theme.colors.danger, opacity: pressed ? 0.78 : 1 },

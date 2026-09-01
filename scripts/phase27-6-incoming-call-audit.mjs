@@ -94,9 +94,6 @@ export function auditIncomingVoiceCall(root = projectRoot) {
   if (!screen.includes('incomingCall?.call_session_id === callSessionId')) {
     failures.push('The incoming-call route does not authorize its call id before ringing.');
   }
-  if (/answerMy|declineMy|setMicrophoneEnabled\(true\)/u.test(screen)) {
-    failures.push('Answer, decline and callee media controls must remain outside Phase 27.6.');
-  }
   if (!screen.includes('accessibilityLabel="Silence incoming call ringtone"')) {
     failures.push('The ringtone screen has no accessible silence control.');
   }

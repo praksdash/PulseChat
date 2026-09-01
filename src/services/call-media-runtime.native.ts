@@ -1,4 +1,8 @@
-import { AudioSession, registerGlobals } from '@livekit/react-native';
+import {
+  AndroidAudioTypePresets,
+  AudioSession,
+  registerGlobals,
+} from '@livekit/react-native';
 import {
   PermissionsAndroid,
   Platform,
@@ -112,7 +116,14 @@ export async function startCallAudioSession() {
   if (audioSessionStarted) return;
   if (audioStartPromise) return audioStartPromise;
 
-  audioStartPromise = AudioSession.startAudioSession()
+  audioStartPromise = AudioSession.configureAudio({
+    android: {
+      preferredOutputList: ['bluetooth', 'headset', 'earpiece', 'speaker'],
+      audioTypeOptions: AndroidAudioTypePresets.communication,
+    },
+    ios: { defaultOutput: 'earpiece' },
+  })
+    .then(() => AudioSession.startAudioSession())
     .then(() => {
       audioSessionStarted = true;
     })
@@ -122,10 +133,21 @@ export async function startCallAudioSession() {
   return audioStartPromise;
 }
 
+export async function setCallSpeakerEnabled(enabled: boolean) {
+  if (!audioSessionStarted) {
+    throw new Error('Call audio is not ready.');
+  }
+  const outputs = await AudioSession.getAudioOutputs();
+  const output = enabled
+    ? outputs.find((value) => value === 'speaker' || value === 'force_speaker')
+    : ['bluetooth', 'headset', 'earpiece', 'default'].find((value) => outputs.includes(value));
+  if (!output) throw new Error('The requested audio output is unavailable.');
+  await AudioSession.selectAudioOutput(output);
+}
+
 export async function stopCallAudioSession() {
   if (audioStartPromise) await audioStartPromise.catch(() => undefined);
   if (!audioSessionStarted) return;
   await AudioSession.stopAudioSession();
   audioSessionStarted = false;
 }
-

@@ -1,6 +1,10 @@
 import { Room } from 'livekit-client';
 
-import { startCallAudioSession, stopCallAudioSession } from '@/services/call-media-runtime';
+import {
+  setCallSpeakerEnabled,
+  startCallAudioSession,
+  stopCallAudioSession,
+} from '@/services/call-media-runtime';
 import type { CallJoinCredentials, OutgoingVoiceRoom } from '@/types/call';
 
 export async function connectOutgoingVoiceRoom(
@@ -20,6 +24,14 @@ export async function connectOutgoingVoiceRoom(
 
   let disconnected = false;
   return {
+    setMicrophoneMuted: async (muted) => {
+      if (disconnected) throw new Error('This voice call has ended.');
+      await room.localParticipant.setMicrophoneEnabled(!muted);
+    },
+    setSpeakerEnabled: async (enabled) => {
+      if (disconnected) throw new Error('This voice call has ended.');
+      await setCallSpeakerEnabled(enabled);
+    },
     disconnect: async () => {
       if (disconnected) return;
       disconnected = true;

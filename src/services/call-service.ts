@@ -1,6 +1,23 @@
 import { supabase } from '@/lib/supabase';
 import { getConversationSummary } from '@/services/conversation-service';
-import type { CallJoinCredentials, IncomingVoiceCall, OutgoingVoiceCall } from '@/types/call';
+import type {
+  CallJoinCredentials,
+  CallSessionStatus,
+  IncomingVoiceCall,
+  OutgoingVoiceCall,
+  VoiceCallState,
+} from '@/types/call';
+
+const callStatuses = new Set<CallSessionStatus>([
+  'ringing',
+  'accepted',
+  'active',
+  'declined',
+  'cancelled',
+  'missed',
+  'ended',
+  'failed',
+]);
 
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
@@ -18,6 +35,59 @@ function safeCallStartError(message: string | undefined) {
   return allowedMessages.includes(message)
     ? message
     : 'Unable to start this voice call right now.';
+}
+
+function isCallSessionStatus(value: unknown): value is CallSessionStatus {
+  return typeof value === 'string' && callStatuses.has(value as CallSessionStatus);
+}
+
+function safeCallActionError(message: string | undefined) {
+  const allowedMessages = [
+    'Authentication required.',
+    'Incoming call unavailable.',
+    'Voice call unavailable.',
+    'This call has already been answered.',
+    'Answer the call before joining.',
+  ];
+  return message && allowedMessages.includes(message)
+    ? message
+    : 'Unable to update this voice call right now.';
+}
+
+function parseCallState(value: unknown, callSessionId: string): VoiceCallState {
+  const row = value as Partial<VoiceCallState> | null | undefined;
+  if (
+    !row
+    || row.call_session_id !== callSessionId
+    || !isCallSessionStatus(row.status)
+    || typeof row.version !== 'number'
+  ) {
+    throw new Error('PulseChat received an invalid voice-call state.');
+  }
+  return {
+    call_session_id: row.call_session_id,
+    status: row.status,
+    answered_at: isNonEmptyString(row.answered_at) ? row.answered_at : null,
+    connected_at: isNonEmptyString(row.connected_at) ? row.connected_at : null,
+    ended_at: isNonEmptyString(row.ended_at) ? row.ended_at : null,
+    version: row.version,
+  };
+}
+
+async function runCallAction(
+  action:
+    | 'accept_my_incoming_voice_call'
+    | 'decline_my_incoming_voice_call'
+    | 'mark_my_voice_call_connected'
+    | 'end_my_voice_call',
+  callSessionId: string,
+) {
+  if (!callSessionId) throw new Error('A call session is required.');
+  const { data, error } = await supabase.rpc(action, {
+    target_call_session_id: callSessionId,
+  });
+  if (error) throw new Error(safeCallActionError(error.message));
+  return parseCallState(data?.[0], callSessionId);
 }
 
 export async function startOutgoingVoiceCall(
@@ -80,6 +150,36 @@ export async function getMyIncomingVoiceCall(): Promise<IncomingVoiceCall | null
     caller_display_name: summary.display_name,
     caller_avatar_path: summary.avatar_path,
   };
+}
+
+export async function acceptMyIncomingVoiceCall(callSessionId: string) {
+  return runCallAction('accept_my_incoming_voice_call', callSessionId);
+}
+
+export async function declineMyIncomingVoiceCall(callSessionId: string) {
+  return runCallAction('decline_my_incoming_voice_call', callSessionId);
+}
+
+export async function markMyVoiceCallConnected(callSessionId: string) {
+  return runCallAction('mark_my_voice_call_connected', callSessionId);
+}
+
+export async function endMyVoiceCall(callSessionId: string) {
+  return runCallAction('end_my_voice_call', callSessionId);
+}
+
+export async function getMyVoiceCallState(
+  callSessionId: string,
+): Promise<VoiceCallState | null> {
+  if (!callSessionId) return null;
+  const { data, error } = await supabase
+    .from('call_sessions')
+    .select('id, status, answered_at, connected_at, ended_at, version')
+    .eq('id', callSessionId)
+    .maybeSingle();
+  if (error) throw new Error('Unable to check this voice call right now.');
+  if (!data) return null;
+  return parseCallState({ ...data, call_session_id: data.id }, callSessionId);
 }
 
 export async function issueCallJoinCredentials(
