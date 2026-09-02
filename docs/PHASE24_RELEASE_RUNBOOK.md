@@ -21,7 +21,7 @@ PulseChat project root.
    Web-export checks to pass.
 
 The release audit must identify `com.prakashdash.pulsechat`, version `1.0.0`,
-versionCode `24`, and EAS CLI `22.0.0`. Source-only warnings about the omitted
+versionCode `24`, and EAS CLI `23.2.0`. Source-only warnings about the omitted
 private Supabase/Firebase inputs are expected in a clean package; failures are
 not.
 

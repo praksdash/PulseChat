@@ -56,5 +56,5 @@ test('Phase 27.6 bridge is Android foreground-only and reconciles missed events'
   assert.match(bridge, /Platform\.OS !== 'android'/);
   assert.match(bridge, /AppState\.currentState !== 'active'/);
   assert.match(bridge, /getMyIncomingVoiceCall\(\)/);
-  assert.match(bridge, /pathname: '\/incoming-call\/\[callSessionId\]'/);
+  assert.match(bridge, /'\/incoming-call\/\[callSessionId\]'/);
 });

@@ -4,7 +4,10 @@ import { AppState, Platform } from 'react-native';
 
 import { useAuth } from '@/hooks/use-auth';
 import { subscribeToCallSignals } from '@/services/call-events';
-import { getMyIncomingVoiceCall } from '@/services/call-service';
+import {
+  getMyIncomingVideoCall,
+  getMyIncomingVoiceCall,
+} from '@/services/call-service';
 
 export function IncomingCallBridge() {
   const { user } = useAuth();
@@ -17,7 +20,11 @@ export function IncomingCallBridge() {
 
     const refresh = (async () => {
       try {
-        const call = await getMyIncomingVoiceCall();
+        const [voiceCall, videoCall] = await Promise.all([
+          getMyIncomingVoiceCall(),
+          getMyIncomingVideoCall(),
+        ]);
+        const call = voiceCall ?? videoCall;
         if (!call) {
           activeCallIdRef.current = null;
           return;
@@ -26,7 +33,9 @@ export function IncomingCallBridge() {
 
         activeCallIdRef.current = call.call_session_id;
         router.push({
-          pathname: '/incoming-call/[callSessionId]',
+          pathname: call.call_type === 'video'
+            ? '/incoming-video-call/[callSessionId]'
+            : '/incoming-call/[callSessionId]',
           params: { callSessionId: call.call_session_id },
         } as unknown as Href);
       } catch (error) {
@@ -75,4 +84,3 @@ export function IncomingCallBridge() {
 
   return null;
 }
-

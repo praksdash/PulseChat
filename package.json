@@ -120,7 +120,11 @@
     "audit:calls:controls": "node scripts/phase27-7-call-controls-audit.mjs",
     "check:android:phase27-7": "node scripts/phase24-expo-export.mjs android dist-phase27-7-android-check",
     "check:web:phase27-7": "node scripts/phase24-expo-export.mjs web dist-phase27-7-web-check",
-    "qa:phase27-7": "npm run vendor:noble-ciphers && npm run verify:security && npm run qa:preflight:source && npm run audit:accessibility && npm run release:audit:source && npm run check:android:native:source && npm run play:audit:source && npm run ops:audit:source && npm run audit:calls:native && npm run audit:calls:outgoing && npm run audit:calls:incoming && npm run audit:calls:controls && npm run check:android:phase27-7 && npm run check:web:phase27-7"
+    "qa:phase27-7": "npm run vendor:noble-ciphers && npm run verify:security && npm run qa:preflight:source && npm run audit:accessibility && npm run release:audit:source && npm run check:android:native:source && npm run play:audit:source && npm run ops:audit:source && npm run audit:calls:native && npm run audit:calls:outgoing && npm run audit:calls:incoming && npm run audit:calls:controls && npm run check:android:phase27-7 && npm run check:web:phase27-7",
+    "audit:calls:video": "node scripts/phase27-8-video-call-audit.mjs",
+    "check:android:phase27-8": "node scripts/phase24-expo-export.mjs android dist-phase27-8-android-check",
+    "check:web:phase27-8": "node scripts/phase24-expo-export.mjs web dist-phase27-8-web-check",
+    "qa:phase27-8": "npm run vendor:noble-ciphers && npm run verify:security && npm run qa:preflight:source && npm run audit:accessibility && npm run release:audit:source && npm run check:android:native:source && npm run play:audit:source && npm run ops:audit:source && npm run audit:calls:native && npm run audit:calls:outgoing && npm run audit:calls:incoming && npm run audit:calls:controls && npm run audit:calls:video && npm run check:android:phase27-8 && npm run check:web:phase27-8"
   },
   "private": true
 }

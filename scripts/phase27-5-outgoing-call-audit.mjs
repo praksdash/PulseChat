@@ -69,8 +69,9 @@ export function auditOutgoingVoiceCall(root = projectRoot) {
   if (permissionIndex < 0 || startIndex < 0 || permissionIndex >= startIndex) {
     failures.push('The microphone permission must be granted before creating a call session.');
   }
-  if (!chatScreen.includes('accessibilityLabel="Start voice call"')) {
-    failures.push('The direct-chat header has no accessible voice-call action.');
+  if (!chatScreen.includes('accessibilityLabel="Choose voice or video call"')
+      || !chatScreen.includes("{ text: 'Voice call'")) {
+    failures.push('The direct-chat header has no accessible voice-call option.');
   }
   if (!callService.includes("supabase.functions.invoke('issue-call-token'")) {
     failures.push('The client does not request its server-issued LiveKit token.');
@@ -79,7 +80,7 @@ export function auditOutgoingVoiceCall(root = projectRoot) {
       && callService.indexOf('throw new Error(error.message)') < callService.indexOf('cancelMyOutgoingCall')) {
     failures.push('Raw start-call database errors must not be shown to users.');
   }
-  if (!nativeRoom.includes("import { Room } from 'livekit-client'")) {
+  if (!nativeRoom.includes("from 'livekit-client'") || !nativeRoom.includes('new Room({')) {
     failures.push('The Android room adapter does not use LiveKit Room.');
   }
   if (!nativeRoom.includes('setMicrophoneEnabled(true)')) {

@@ -79,7 +79,7 @@ export function auditIncomingVoiceCall(root = projectRoot) {
       || !bridge.includes('getMyIncomingVoiceCall()')) {
     failures.push('Foreground Android incoming-call reconciliation is incomplete.');
   }
-  if (!bridge.includes("pathname: '/incoming-call/[callSessionId]'")) {
+  if (!bridge.includes("'/incoming-call/[callSessionId]'")) {
     failures.push('The authenticated bridge cannot navigate to the incoming-call screen.');
   }
 

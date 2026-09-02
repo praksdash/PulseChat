@@ -40,7 +40,7 @@ import { usePeerPresence } from '@/hooks/use-peer-presence';
 import { useTypingIndicator } from '@/hooks/use-typing-indicator';
 import { getConversationSummary } from '@/services/conversation-service';
 import { requestCallPermissions, isCallMediaRuntimeSupported } from '@/services/call-media-runtime';
-import { startOutgoingVoiceCall } from '@/services/call-service';
+import { startOutgoingVideoCall, startOutgoingVoiceCall } from '@/services/call-service';
 import { subscribeToGroupMembershipEvents } from '@/services/group-membership-events';
 import { getGroupAvatarPublicUrl } from '@/services/group-service';
 import { chooseChatImageFromLibrary, takeChatPhoto } from '@/services/media-service';
@@ -132,6 +132,7 @@ export default function ConversationScreen() {
   const [editingMessage, setEditingMessage] = useState<ChatMessage | null>(null);
   const [isDeletingMessage, setIsDeletingMessage] = useState(false);
   const [isStartingVoiceCall, setIsStartingVoiceCall] = useState(false);
+  const [isStartingVideoCall, setIsStartingVideoCall] = useState(false);
   const [focusedMessageId, setFocusedMessageId] = useState<string | null>(requestedFocusMessageId ?? null);
   const messageListRef = useRef<FlatList<ChatMessage> | null>(null);
   const wasOnlineRef = useRef(isOnline);
@@ -710,7 +711,7 @@ export default function ConversationScreen() {
   };
 
   const startVoiceCall = async () => {
-    if (!conversationId || !isDirectConversation || isStartingVoiceCall) return;
+    if (!conversationId || !isDirectConversation || isStartingVoiceCall || isStartingVideoCall) return;
     if (!isOnline) {
       Alert.alert('Connect to call', 'Connect to the internet before starting a voice call.');
       return;
@@ -762,6 +763,72 @@ export default function ConversationScreen() {
     }
   };
 
+  const startVideoCall = async () => {
+    if (!conversationId || !isDirectConversation || isStartingVoiceCall || isStartingVideoCall) return;
+    if (!isOnline) {
+      Alert.alert('Connect to call', 'Connect to the internet before starting a video call.');
+      return;
+    }
+    if (relationship?.messaging_available !== true) {
+      Alert.alert('Calling unavailable', 'Calling is available only for an active direct-chat contact.');
+      return;
+    }
+    if (!isCallMediaRuntimeSupported()) {
+      Alert.alert('Android build required', 'Install the current PulseChat Android preview build to test calls.');
+      return;
+    }
+
+    setIsStartingVideoCall(true);
+    try {
+      const permission = await requestCallPermissions('video');
+      if (!permission.canStart) {
+        const blocked = permission.microphone === 'blocked' || permission.camera === 'blocked';
+        Alert.alert(
+          'Camera and microphone access needed',
+          'Allow camera and microphone access so both people can see and hear each other.',
+          blocked
+            ? [
+                { text: 'Cancel', style: 'cancel' as const },
+                { text: 'Open settings', onPress: () => void Linking.openSettings() },
+              ]
+            : [{ text: 'OK' }],
+        );
+        return;
+      }
+
+      const call = await startOutgoingVideoCall(conversationId);
+      router.push({
+        pathname: '/video-call/[callSessionId]',
+        params: {
+          callSessionId: call.call_session_id,
+          conversationId,
+          peerName: name,
+          ringExpiresAt: call.ring_expires_at,
+        },
+      } as unknown as Href);
+    } catch (error) {
+      Alert.alert(
+        'Unable to start video call',
+        error instanceof Error ? error.message : 'Please try again.',
+      );
+    } finally {
+      setIsStartingVideoCall(false);
+    }
+  };
+
+  const chooseCallType = () => {
+    if (isStartingVoiceCall || isStartingVideoCall) return;
+    Alert.alert(
+      `Call ${name}`,
+      'Choose how you want to call.',
+      [
+        { text: 'Voice call', onPress: () => void startVoiceCall() },
+        { text: 'Video call', onPress: () => void startVideoCall() },
+        { text: 'Cancel', style: 'cancel' },
+      ],
+    );
+  };
+
   const contextMessage = editingMessage ?? replyTarget;
   const contextTitle = editingMessage
     ? (editingMessage.message_type === 'image' ? 'Edit photo caption' : 'Edit message')
@@ -803,19 +870,19 @@ export default function ConversationScreen() {
         {Platform.OS === 'android' && isDirectConversation ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Start voice call"
+            accessibilityLabel="Choose voice or video call"
             accessibilityState={{
-              disabled: !isOnline || relationship?.messaging_available !== true || isStartingVoiceCall,
-              busy: isStartingVoiceCall,
+              disabled: !isOnline || relationship?.messaging_available !== true || isStartingVoiceCall || isStartingVideoCall,
+              busy: isStartingVoiceCall || isStartingVideoCall,
             }}
-            disabled={!isOnline || relationship?.messaging_available !== true || isStartingVoiceCall}
+            disabled={!isOnline || relationship?.messaging_available !== true || isStartingVoiceCall || isStartingVideoCall}
             hitSlop={8}
-            onPress={() => void startVoiceCall()}
+            onPress={chooseCallType}
             style={styles.roundButton}>
-            {isStartingVoiceCall ? (
-              <ActivityIndicator accessibilityLabel="Starting voice call" accessibilityRole="progressbar" size="small" color={theme.colors.primary} />
+            {isStartingVoiceCall || isStartingVideoCall ? (
+              <ActivityIndicator accessibilityLabel="Starting call" accessibilityRole="progressbar" size="small" color={theme.colors.primary} />
             ) : (
-              <AppIcon name={{ ios: 'phone.fill', android: 'call', web: 'call' }} size={22} color={theme.colors.primary} />
+              <AppIcon name={{ ios: 'phone.arrow.up.right.fill', android: 'add_call', web: 'add_call' }} size={22} color={theme.colors.primary} />
             )}
           </Pressable>
         ) : null}

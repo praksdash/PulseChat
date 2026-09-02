@@ -17,7 +17,7 @@ Release identity
 - Android application ID: com.prakashdash.pulsechat
 - Marketing version: 1.0.0
 - Android versionCode: 24
-- EAS CLI: 22.0.0 (locked locally and in eas.json)
+- EAS CLI: 23.2.0 (locked locally and in eas.json after the Phase 27 build-service compatibility update)
 - Development build: internal APK with Expo development client
 - Preview build: internal signed APK and Phase 24 device-QA candidate
 - Production build: Play-compatible signed Android App Bundle

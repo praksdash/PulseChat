@@ -335,7 +335,7 @@ behavior require signed manual evidence.
    dependency audit, source preflight, accessibility audit, release audit,
    source-only native Android prebuild, and Android/Web exports to pass.
 5. Confirm the release audit reports `com.prakashdash.pulsechat`, `1.0.0` (24),
-   and EAS CLI 22.0.0 with no failure.
+   and EAS CLI 23.2.0 with no failure.
 
 ### Configured and signed-build gate
 
@@ -464,3 +464,21 @@ install, upgrade, push, and two-phone physical evidence.
    critical-incident tabletop according to the Phase 26 runbooks.
 8. Repeat all open Phase 22–25 physical/signed/internal-beta checks on the exact
    candidate and complete `docs/PHASE26_ACCEPTANCE.md`.
+
+## Phase 27.8 foreground video-call tests
+
+### Source gate
+
+1. Run `npm ci`, then `npm run qa:phase27-8`.
+2. Require zero TypeScript, lint, unit/static, secret, release, native, call,
+   Android-export, and Web-export failures.
+3. Apply `202609010025_phase27_8_one_to_one_video.sql` after migration 024 and
+   run `supabase/phase27_8_verify.sql` without an exception.
+
+### Two-phone gate
+
+1. Install the same fresh Phase 27.8 preview APK on two Android phones.
+2. Follow every row in `docs/PHASE27_8_ACCEPTANCE.md`, including Decline,
+   Answer, two-way video/audio, both camera switches, Camera off/on, Mute,
+   Speaker, End from each party, permission denial, and Home/background.
+3. Record the tested build and owner approval before starting Phase 27.9.

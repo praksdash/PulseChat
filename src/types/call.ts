@@ -8,6 +8,8 @@ export type CallSessionStatus =
   | 'ended'
   | 'failed';
 
+export type CallType = 'voice' | 'video';
+
 export type OutgoingVoiceCall = {
   call_session_id: string;
   conversation_id: string;
@@ -18,6 +20,10 @@ export type OutgoingVoiceCall = {
   ring_expires_at: string;
   created_at: string;
   version: number;
+};
+
+export type OutgoingVideoCall = Omit<OutgoingVoiceCall, 'call_type'> & {
+  call_type: 'video';
 };
 
 export type CallJoinCredentials = {
@@ -42,6 +48,12 @@ export type IncomingVoiceCall = {
   caller_avatar_path: string | null;
 };
 
+export type IncomingVideoCall = Omit<IncomingVoiceCall, 'call_type'> & {
+  call_type: 'video';
+};
+
+export type IncomingCall = IncomingVoiceCall | IncomingVideoCall;
+
 export type VoiceCallState = {
   call_session_id: string;
   status: CallSessionStatus;
@@ -58,3 +70,20 @@ export type VoiceCallRoom = {
 };
 
 export type OutgoingVoiceRoom = VoiceCallRoom;
+
+// Track references stay opaque outside the native adapter so Web/static
+// rendering never imports LiveKit or React Native WebRTC types.
+export type CallVideoTrackReference = unknown;
+
+export type CallVideoTracks = {
+  local: CallVideoTrackReference | null;
+  remote: CallVideoTrackReference | null;
+};
+
+export type VideoCallRoom = VoiceCallRoom & {
+  setCameraEnabled: (enabled: boolean) => Promise<void>;
+  switchCamera: () => Promise<'front' | 'back'>;
+  subscribeVideoTracks: (
+    listener: (tracks: CallVideoTracks) => void,
+  ) => () => void;
+};

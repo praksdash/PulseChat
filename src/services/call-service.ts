@@ -3,7 +3,9 @@ import { getConversationSummary } from '@/services/conversation-service';
 import type {
   CallJoinCredentials,
   CallSessionStatus,
+  IncomingVideoCall,
   IncomingVoiceCall,
+  OutgoingVideoCall,
   OutgoingVoiceCall,
   VoiceCallState,
 } from '@/types/call';
@@ -46,6 +48,7 @@ function safeCallActionError(message: string | undefined) {
     'Authentication required.',
     'Incoming call unavailable.',
     'Voice call unavailable.',
+    'Video call unavailable.',
     'This call has already been answered.',
     'Answer the call before joining.',
   ];
@@ -107,6 +110,23 @@ export async function startOutgoingVoiceCall(
   return call;
 }
 
+export async function startOutgoingVideoCall(
+  conversationId: string,
+): Promise<OutgoingVideoCall> {
+  if (!conversationId) throw new Error('A direct conversation is required.');
+
+  const { data, error } = await supabase.rpc('start_outgoing_video_call', {
+    target_conversation_id: conversationId,
+  });
+  if (error) throw new Error(safeCallStartError(error.message));
+
+  const call = data?.[0];
+  if (!call || call.call_type !== 'video' || call.status !== 'ringing') {
+    throw new Error('PulseChat could not start this video call.');
+  }
+  return call;
+}
+
 export async function cancelMyOutgoingCall(callSessionId: string) {
   if (!callSessionId) return;
 
@@ -152,6 +172,42 @@ export async function getMyIncomingVoiceCall(): Promise<IncomingVoiceCall | null
   };
 }
 
+export async function getMyIncomingVideoCall(): Promise<IncomingVideoCall | null> {
+  const { data, error } = await supabase.rpc('get_my_incoming_video_call', {});
+  if (error) throw new Error('Unable to check incoming video calls right now.');
+
+  const call = data?.[0];
+  if (!call) return null;
+  if (
+    !isNonEmptyString(call.call_session_id)
+    || !isNonEmptyString(call.conversation_id)
+    || !isNonEmptyString(call.caller_user_id)
+    || !isNonEmptyString(call.callee_user_id)
+    || call.call_type !== 'video'
+    || call.status !== 'ringing'
+    || !isNonEmptyString(call.ring_expires_at)
+    || Date.parse(call.ring_expires_at) <= Date.now()
+  ) {
+    return null;
+  }
+
+  const summary = await getConversationSummary(call.conversation_id);
+  if (
+    !summary
+    || summary.kind !== 'direct'
+    || summary.peer_user_id !== call.caller_user_id
+    || !isNonEmptyString(summary.display_name)
+  ) {
+    return null;
+  }
+
+  return {
+    ...call,
+    caller_display_name: summary.display_name,
+    caller_avatar_path: summary.avatar_path,
+  };
+}
+
 export async function acceptMyIncomingVoiceCall(callSessionId: string) {
   return runCallAction('accept_my_incoming_voice_call', callSessionId);
 }
@@ -166,6 +222,38 @@ export async function markMyVoiceCallConnected(callSessionId: string) {
 
 export async function endMyVoiceCall(callSessionId: string) {
   return runCallAction('end_my_voice_call', callSessionId);
+}
+
+async function runVideoCallAction(
+  action:
+    | 'accept_my_incoming_video_call'
+    | 'decline_my_incoming_video_call'
+    | 'mark_my_video_call_connected'
+    | 'end_my_video_call',
+  callSessionId: string,
+) {
+  if (!callSessionId) throw new Error('A call session is required.');
+  const { data, error } = await supabase.rpc(action, {
+    target_call_session_id: callSessionId,
+  });
+  if (error) throw new Error(safeCallActionError(error.message));
+  return parseCallState(data?.[0], callSessionId);
+}
+
+export async function acceptMyIncomingVideoCall(callSessionId: string) {
+  return runVideoCallAction('accept_my_incoming_video_call', callSessionId);
+}
+
+export async function declineMyIncomingVideoCall(callSessionId: string) {
+  return runVideoCallAction('decline_my_incoming_video_call', callSessionId);
+}
+
+export async function markMyVideoCallConnected(callSessionId: string) {
+  return runVideoCallAction('mark_my_video_call_connected', callSessionId);
+}
+
+export async function endMyVideoCall(callSessionId: string) {
+  return runVideoCallAction('end_my_video_call', callSessionId);
 }
 
 export async function getMyVoiceCallState(

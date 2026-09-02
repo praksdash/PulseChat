@@ -276,7 +276,7 @@ acceptance.
   versionCode `24`, with source-controlled versioning.
 - PulseChat launcher, adaptive, monochrome, splash, notification, and favicon
   assets replace the generic Expo artwork; reviewed hashes are locked.
-- EAS CLI 22.0.0 is an exact development dependency and is enforced by
+- EAS CLI 23.2.0 is an exact development dependency and is enforced by
   `eas.json`.
 - Development and preview produce internal APKs; production produces a store
   AAB. All profiles use owner-controlled remote signing credentials.

@@ -1,4 +1,4 @@
-import type { CallJoinCredentials, OutgoingVoiceRoom } from '@/types/call';
+import type { CallJoinCredentials, OutgoingVoiceRoom, VideoCallRoom } from '@/types/call';
 
 // Metro selects call-room-runtime.native.ts for Android. Keeping this fallback
 // free of LiveKit imports preserves static Web rendering and the Android-only
@@ -7,4 +7,10 @@ export async function connectOutgoingVoiceRoom(
   _credentials: CallJoinCredentials,
 ): Promise<OutgoingVoiceRoom> {
   throw new Error('Voice calls are supported only in the PulseChat Android build.');
+}
+
+export async function connectOutgoingVideoRoom(
+  _credentials: CallJoinCredentials,
+): Promise<VideoCallRoom> {
+  throw new Error('Video calls are supported only in the PulseChat Android build.');
 }

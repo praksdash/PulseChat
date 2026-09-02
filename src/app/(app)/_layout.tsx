@@ -38,6 +38,8 @@ export default function AppLayout() {
         <Stack.Screen name="chat/[conversationId]" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="call/[callSessionId]" options={{ animation: 'fade' }} />
         <Stack.Screen name="incoming-call/[callSessionId]" options={{ animation: 'fade' }} />
+        <Stack.Screen name="video-call/[callSessionId]" options={{ animation: 'fade' }} />
+        <Stack.Screen name="incoming-video-call/[callSessionId]" options={{ animation: 'fade' }} />
         <Stack.Screen name="profile/edit" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="profile/settings" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="profile/appearance" options={{ animation: 'slide_from_right' }} />

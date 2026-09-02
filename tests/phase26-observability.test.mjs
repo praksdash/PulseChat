@@ -69,17 +69,14 @@ test('Phase 26 diagnostics are cleared when the authenticated account changes', 
   );
 });
 
-test('Phase 26 lockfile supports npm 10 without changing the app compiler', () => {
+test('Phase 26 lockfile keeps the app compiler while matching the current EAS CLI', () => {
   const packageJson = JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf8'));
   const packageLock = JSON.parse(fs.readFileSync(path.join(projectRoot, 'package-lock.json'), 'utf8'));
   assert.equal(packageJson.devDependencies.typescript, '~6.0.3');
   assert.equal(packageLock.packages['node_modules/typescript'].version, '6.0.3');
-  assert.deepEqual(
-    {
-      version: packageLock.packages['node_modules/eas-cli/node_modules/typescript'].version,
-      optional: packageLock.packages['node_modules/eas-cli/node_modules/typescript'].optional,
-      peer: packageLock.packages['node_modules/eas-cli/node_modules/typescript'].peer,
-    },
-    { version: '5.9.3', optional: true, peer: true },
+  assert.equal(
+    packageLock.packages['node_modules/eas-cli'].version,
+    packageJson.devDependencies['eas-cli'],
   );
+  assert.equal(packageJson.devDependencies['eas-cli'], '23.2.0');
 });

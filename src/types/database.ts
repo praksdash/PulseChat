@@ -865,6 +865,20 @@ export type Database = {
           version: number;
         }>;
       };
+      start_outgoing_video_call: {
+        Args: { target_conversation_id: string };
+        Returns: Array<{
+          call_session_id: string;
+          conversation_id: string;
+          caller_user_id: string;
+          callee_user_id: string;
+          call_type: 'video';
+          status: 'ringing';
+          ring_expires_at: string;
+          created_at: string;
+          version: number;
+        }>;
+      };
       cancel_my_outgoing_call: {
         Args: { target_call_session_id: string };
         Returns: Array<{
@@ -882,6 +896,20 @@ export type Database = {
           caller_user_id: string;
           callee_user_id: string;
           call_type: 'voice';
+          status: 'ringing';
+          ring_expires_at: string;
+          created_at: string;
+          version: number;
+        }>;
+      };
+      get_my_incoming_video_call: {
+        Args: Record<PropertyKey, never>;
+        Returns: Array<{
+          call_session_id: string;
+          conversation_id: string;
+          caller_user_id: string;
+          callee_user_id: string;
+          call_type: 'video';
           status: 'ringing';
           ring_expires_at: string;
           created_at: string;
@@ -922,6 +950,50 @@ export type Database = {
         }>;
       };
       end_my_voice_call: {
+        Args: { target_call_session_id: string };
+        Returns: Array<{
+          call_session_id: string;
+          status: 'ringing' | 'accepted' | 'active' | 'declined' | 'cancelled' | 'missed' | 'ended' | 'failed';
+          answered_at: string | null;
+          connected_at: string | null;
+          ended_at: string | null;
+          version: number;
+        }>;
+      };
+      accept_my_incoming_video_call: {
+        Args: { target_call_session_id: string };
+        Returns: Array<{
+          call_session_id: string;
+          status: 'ringing' | 'accepted' | 'active' | 'declined' | 'cancelled' | 'missed' | 'ended' | 'failed';
+          answered_at: string | null;
+          connected_at: string | null;
+          ended_at: string | null;
+          version: number;
+        }>;
+      };
+      decline_my_incoming_video_call: {
+        Args: { target_call_session_id: string };
+        Returns: Array<{
+          call_session_id: string;
+          status: 'ringing' | 'accepted' | 'active' | 'declined' | 'cancelled' | 'missed' | 'ended' | 'failed';
+          answered_at: string | null;
+          connected_at: string | null;
+          ended_at: string | null;
+          version: number;
+        }>;
+      };
+      mark_my_video_call_connected: {
+        Args: { target_call_session_id: string };
+        Returns: Array<{
+          call_session_id: string;
+          status: 'ringing' | 'accepted' | 'active' | 'declined' | 'cancelled' | 'missed' | 'ended' | 'failed';
+          answered_at: string | null;
+          connected_at: string | null;
+          ended_at: string | null;
+          version: number;
+        }>;
+      };
+      end_my_video_call: {
         Args: { target_call_session_id: string };
         Returns: Array<{
           call_session_id: string;

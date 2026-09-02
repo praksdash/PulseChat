@@ -20,14 +20,18 @@ Phase 27.3 added server-side token issuance; Phase 27.4 pinned the Android
 LiveKit native integration and permission/runtime boundaries; Phase 27.5 added
 caller-bound outgoing voice calls and the Android keyboard visibility fix.
 Phase 27.6 added private foreground incoming-call signaling, missed-event
-reconciliation, and a bounded ringtone screen. Phase 27.7 is source-complete:
-auth-bound Answer, Decline, Join and End transitions plus Android Mute and
-Speaker controls. Its owner migration and two-phone preview-APK checks remain
-open. Phase 26 remains the stable application baseline.
+reconciliation, and a bounded ringtone screen. Phase 27.7 added auth-bound
+Answer, Decline, Join and End transitions plus Android Mute and Speaker
+controls; the owner reported its two-phone flow successful before approving the
+next micro-phase. Phase 27.8 is now source-complete with foreground one-to-one
+video, local/remote rendering, camera on/off, and front/rear switching. Its
+owner migration, fresh preview APK, and two-phone video checks remain open.
+Phase 26 remains the stable application baseline.
 
-Phase 27.8 must not start until the Phase 27.7 migration verifies and a new EAS
-preview APK on two phones passes Answer, Decline, two-way audio, Mute/Unmute,
-Speaker routing, End from either party, and foreground lifecycle checks.
+Phase 27.9 must not start until the Phase 27.8 migration verifies and a new EAS
+preview APK on two phones passes video Answer/Decline, two-way audio/video,
+camera switching, camera on/off, retained voice controls, End from either party,
+permission denial, and foreground lifecycle checks.
 
 No later Phase 27 micro-phase starts automatically. Complete and review each
 small objective independently, while continuing to track every open Phase
