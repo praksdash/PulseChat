@@ -59,6 +59,7 @@ Follow docs/PHASE27_8_ACCEPTANCE.md. At minimum verify:
 - video start and incoming Decline;
 - Answer connects two-way video and audio;
 - front/rear switching works on both phones;
+- switching changes the physical camera, not only left/right mirroring;
 - Camera off/on retains audio;
 - Mute, Speaker, and End still work;
 - Home ends the foreground-only call; and

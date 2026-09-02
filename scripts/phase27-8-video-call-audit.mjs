@@ -121,8 +121,7 @@ export function auditVideoCalls(root = projectRoot) {
   }
 
   if (!nativeRoom.includes('setCameraEnabled(true')
-      || !nativeRoom.includes('applyConstraints({')
-      || !nativeRoom.includes('facingMode:')
+      || !nativeRoom.includes('cameraTrack.restartTrack({')
       || !nativeRoom.includes('RoomEvent.TrackSubscribed')
       || !nativeRoom.includes('subscribeVideoTracks:')) {
     failures.push('Native LiveKit camera publication, switching, or track observation is incomplete.');

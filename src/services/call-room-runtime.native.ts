@@ -131,7 +131,7 @@ export async function connectOutgoingVideoRoom(
         throw new Error('Turn on the camera before switching it.');
       }
       const nextFacingMode = facingMode === 'front' ? 'back' : 'front';
-      await cameraTrack.mediaStreamTrack.applyConstraints({
+      await cameraTrack.restartTrack({
         facingMode: nextFacingMode === 'front' ? 'user' : 'environment',
       });
       facingMode = nextFacingMode;

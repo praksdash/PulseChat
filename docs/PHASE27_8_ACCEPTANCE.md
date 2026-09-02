@@ -52,6 +52,7 @@ usable foreground video call.
 - `docs/PHASE27_8_ACCEPTANCE.md`
 - `docs/PHASE27_8_QA_REPORT.md`
 - `PHASE27_8_README.txt`
+- `PHASE27_8_CAMERA_SWITCH_HOTFIX_README.txt`
 
 The EAS 23.2.0 pin preserves the already-required build-service compatibility
 update so applying this overlay does not restore the obsolete 22.0.0 pin.
@@ -101,7 +102,8 @@ update so applying this overlay does not restore the obsolete 22.0.0 pin.
 - [ ] Start again; Phone B taps Answer and grants both permissions if requested.
 - [ ] Both phones show **Video call connected**, two-way video, and two-way audio.
 - [ ] Local preview is mirrored for the front camera; the remote feed is not.
-- [ ] Switch front/rear camera on each phone and verify the visible source changes.
+- [ ] Switch front/rear camera on each phone and verify the physical camera
+      changes—not merely a left/right mirrored preview.
 - [ ] Turn Camera off/on on each phone; audio stays connected and video returns.
 - [ ] Mute/Unmute and Speaker on/off still work on both phones.
 - [ ] Rotate each phone once; the call remains usable and controls stay visible.
