@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 
 import { AuthLoadingScreen } from '@/components/auth';
 import { DiagnosticsBridge } from '@/components/auth/diagnostics-bridge';
@@ -7,20 +8,16 @@ import { AppErrorBoundary } from '@/components/system/app-error-boundary';
 import { useAuth } from '@/hooks/use-auth';
 import { AuthProvider } from '@/providers/auth-provider';
 import { ConnectivityProvider } from '@/providers/connectivity-provider';
-import { initializeCallMediaRuntime } from '@/services/call-media-runtime';
+import { registerCallNotificationTask } from '@/services/call-notification-task';
 import { ThemeProvider, useAppTheme } from '@/theme';
-
-// Metro resolves a no-op Web adapter and the LiveKit-backed native adapter.
-// Register WebRTC globals before any later call room can be created. Permission
-// prompts remain user-action driven and are never shown during app startup.
-initializeCallMediaRuntime();
 
 function RootNavigator() {
   const theme = useAppTheme();
-  const { isAuthenticated, isInitializing } = useAuth();
+  const { isAuthenticated, isInitializing, initializationError, retryInitialization } = useAuth();
+  useEffect(() => { void registerCallNotificationTask(); }, []);
 
-  if (isInitializing) {
-    return <AuthLoadingScreen />;
+  if (isInitializing || initializationError) {
+    return <AuthLoadingScreen error={initializationError} onRetry={retryInitialization} />;
   }
 
   return (
@@ -32,6 +29,7 @@ function RootNavigator() {
           contentStyle: { backgroundColor: theme.colors.background },
           animation: 'fade',
         }}>
+        <Stack.Screen name="index" />
         <Stack.Protected guard={!isAuthenticated}>
           <Stack.Screen name="(auth)" />
         </Stack.Protected>

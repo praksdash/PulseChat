@@ -13,6 +13,7 @@ import {
 import {
   getNativeNotificationStatus,
   registerForPushNotifications,
+  sendLocalCallAlertTestNotification,
   sendLocalTestNotification,
   sendRemoteTestNotification,
   type NativeNotificationStatus,
@@ -126,6 +127,11 @@ export default function NotificationSettingsScreen() {
     setMessage('Local notification sent. It should appear immediately on this phone.');
   });
 
+  const testLocalCallAlert = () => run(async () => {
+    await sendLocalCallAlertTestNotification();
+    setMessage('Call alert scheduled. Lock the phone now; it should appear in five seconds.');
+  });
+
   const testRemote = () => run(async () => {
     const result = await sendRemoteTestNotification();
     if (result.errors > 0 || result.sent < 1) {
@@ -237,6 +243,7 @@ export default function NotificationSettingsScreen() {
 
             <AppButton label={nativeReady ? 'Refresh push registration' : 'Enable notifications'} loading={loading} onPress={() => void enableNative()} />
             <AppButton label="Test notification on this phone" variant="secondary" disabled={loading} onPress={() => void testLocal()} />
+            <AppButton label="Test lock-screen call alert" variant="secondary" disabled={loading} onPress={() => void testLocalCallAlert()} />
             <AppButton label="Test remote push from server" variant="secondary" disabled={loading} onPress={() => void testRemote()} />
           </>
         ) : (

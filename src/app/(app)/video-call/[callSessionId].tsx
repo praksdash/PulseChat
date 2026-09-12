@@ -66,7 +66,10 @@ export default function VideoCallScreen() {
   const roomRef = useRef<VideoCallRoom | null>(null);
   const unsubscribeTracksRef = useRef<(() => void) | null>(null);
   const callStatusRef = useRef<CallSessionStatus>('ringing');
+  const cameraEnabledRef = useRef(true);
+  const backgroundPausedCameraRef = useRef(false);
   const finalizingRef = useRef(false);
+  const connectionRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(true);
 
   const returnToConversation = useCallback(() => {
@@ -85,6 +88,7 @@ export default function VideoCallScreen() {
   }, [conversationId, peerName]);
 
   const disconnectRoom = useCallback(async () => {
+    connectionRef.current?.abort();
     unsubscribeTracksRef.current?.();
     unsubscribeTracksRef.current = null;
     const room = roomRef.current;
@@ -155,10 +159,12 @@ export default function VideoCallScreen() {
     if (!callSessionId) return undefined;
 
     let disposed = false;
+    const connection = new AbortController();
+    connectionRef.current = connection;
     void (async () => {
       try {
         const credentials = await issueCallJoinCredentials(callSessionId);
-        const room = await connectOutgoingVideoRoom(credentials);
+        const room = await connectOutgoingVideoRoom(credentials, connection.signal);
         if (disposed || finalizingRef.current) {
           await room.disconnect();
           return;
@@ -170,6 +176,7 @@ export default function VideoCallScreen() {
         await room.setSpeakerEnabled(true).catch(() => undefined);
         const state = await markMyVideoCallConnected(callSessionId);
         if (disposed || finalizingRef.current) return;
+        if (terminalStatuses.has(state.status)) { await finishFromRemote(); return; }
         callStatusRef.current = state.status;
         setCallStatus(state.status);
         setStage(
@@ -192,13 +199,14 @@ export default function VideoCallScreen() {
 
     return () => {
       disposed = true;
+      connection.abort();
       unsubscribeTracksRef.current?.();
       unsubscribeTracksRef.current = null;
       const room = roomRef.current;
       roomRef.current = null;
       void room?.disconnect();
     };
-  }, [callSessionId, disconnectRoom]);
+  }, [callSessionId, disconnectRoom, finishFromRemote]);
 
   useEffect(() => {
     if (!ringExpiresAt || callStatus !== 'ringing') return undefined;
@@ -221,12 +229,29 @@ export default function VideoCallScreen() {
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state !== 'active' && stage !== 'ending' && stage !== 'error') {
-        void finishByUser();
+      const room = roomRef.current;
+      if (!room || finalizingRef.current) return;
+
+      if (state !== 'active') {
+        if (!cameraEnabledRef.current) return;
+        backgroundPausedCameraRef.current = true;
+        cameraEnabledRef.current = false;
+        if (mountedRef.current) setIsCameraEnabled(false);
+        void room.setCameraEnabled(false).catch(() => undefined);
+        return;
       }
+
+      if (!backgroundPausedCameraRef.current) return;
+      backgroundPausedCameraRef.current = false;
+      void room.setCameraEnabled(true).then(() => {
+        cameraEnabledRef.current = true;
+        if (mountedRef.current) setIsCameraEnabled(true);
+      }).catch(() => {
+        if (mountedRef.current) setControlError('Tap Camera to resume video.');
+      });
     });
     return () => subscription.remove();
-  }, [finishByUser, stage]);
+  }, []);
 
   const toggleMute = useCallback(async () => {
     const room = roomRef.current;
@@ -268,6 +293,8 @@ export default function VideoCallScreen() {
     setControlError(null);
     try {
       await room.setCameraEnabled(nextEnabled);
+      cameraEnabledRef.current = nextEnabled;
+      backgroundPausedCameraRef.current = false;
       setIsCameraEnabled(nextEnabled);
     } catch {
       setControlError('Unable to change the camera right now.');

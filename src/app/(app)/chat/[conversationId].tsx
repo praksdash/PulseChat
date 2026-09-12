@@ -1,4 +1,4 @@
-import { router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -752,7 +752,7 @@ export default function ConversationScreen() {
           peerName: name,
           ringExpiresAt: call.ring_expires_at,
         },
-      } as unknown as Href);
+      });
     } catch (error) {
       Alert.alert(
         'Unable to start call',
@@ -805,7 +805,7 @@ export default function ConversationScreen() {
           peerName: name,
           ringExpiresAt: call.ring_expires_at,
         },
-      } as unknown as Href);
+      });
     } catch (error) {
       Alert.alert(
         'Unable to start video call',

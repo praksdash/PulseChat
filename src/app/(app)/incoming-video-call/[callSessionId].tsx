@@ -1,5 +1,5 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
-import { router, type Href, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -14,6 +14,10 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppButton, AppIcon, AppText, Avatar } from '@/components/ui';
+import {
+  consumeIncomingCallNotificationAction,
+  subscribeToIncomingCallNotificationActions,
+} from '@/services/call-notification-actions';
 import { requestCallPermissions } from '@/services/call-media-runtime';
 import {
   acceptMyIncomingVideoCall,
@@ -119,7 +123,7 @@ export default function IncomingVideoCallScreen() {
     }
 
     const ringtone = createAudioPlayer(
-      require('../../../../assets/audio/incoming-call.wav'),
+      require('../../../../assets/audio/incoming_call.wav'),
       { updateInterval: 1000, keepAudioSessionActive: false },
     );
     ringtoneRef.current = ringtone;
@@ -239,7 +243,7 @@ export default function IncomingVideoCallScreen() {
           conversationId: call.conversation_id,
           peerName: call.caller_display_name,
         },
-      } as unknown as Href);
+      });
     } catch (error) {
       if (accepted) await endMyVideoCall(callSessionId).catch(() => undefined);
       localAnswerRef.current = false;
@@ -249,6 +253,18 @@ export default function IncomingVideoCallScreen() {
       updateStage('error');
     }
   }, [call, callSessionId, silenceRingtone, updateStage]);
+
+  useEffect(() => {
+    if (!call || !callSessionId) return undefined;
+    const consumeAction = () => {
+      const action = consumeIncomingCallNotificationAction(callSessionId);
+      if (action?.action === 'answer') void answerCall();
+    };
+    consumeAction();
+    return subscribeToIncomingCallNotificationActions((action) => {
+      if (action.callSessionId === callSessionId) consumeAction();
+    });
+  }, [answerCall, call, callSessionId]);
 
   if (isLoading) {
     return (

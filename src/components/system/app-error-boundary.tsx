@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type PropsWithChildren } from 'react';
-import { DevSettings, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { captureDiagnosticError } from '@/services/diagnostics-service';
 import { LightColors } from '@/theme/tokens';
@@ -22,7 +22,8 @@ export class AppErrorBoundary extends Component<PropsWithChildren, State> {
       window.location.reload();
       return;
     }
-    DevSettings.reload();
+    // Release APKs do not have the development reload service.
+    this.setState({ hasError: false });
   };
 
   render() {
@@ -31,16 +32,16 @@ export class AppErrorBoundary extends Component<PropsWithChildren, State> {
     return (
       <View accessibilityRole="alert" style={styles.screen}>
         <View style={styles.card}>
-          <Text accessibilityRole="header" style={styles.title}>PulseChat needs to restart</Text>
+          <Text accessibilityRole="header" style={styles.title}>Unable to show this screen</Text>
           <Text style={styles.body}>
             A technical problem was recorded without including your messages or personal content.
           </Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Restart PulseChat"
+            accessibilityLabel="Try opening PulseChat again"
             onPress={this.reload}
             style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}>
-            <Text style={styles.buttonText}>Restart app</Text>
+            <Text style={styles.buttonText}>Try again</Text>
           </Pressable>
         </View>
       </View>

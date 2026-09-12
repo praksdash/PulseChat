@@ -2,7 +2,7 @@
   "expo": {
     "name": "PulseChat",
     "slug": "PulseChat",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon-phase24.png",
     "scheme": "pulsechat",
@@ -11,7 +11,7 @@
       "icon": "./assets/expo.icon"
     },
     "android": {
-      "versionCode": 24,
+      "versionCode": 25,
       "adaptiveIcon": {
         "backgroundColor": "#0969DA",
         "foregroundImage": "./assets/images/android-icon-foreground-phase24.png",
@@ -22,7 +22,9 @@
         "android.permission.RECORD_AUDIO",
         "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.BLUETOOTH_CONNECT",
-        "android.permission.POST_NOTIFICATIONS"
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MICROPHONE"
       ],
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
@@ -44,9 +46,13 @@
         {
           "color": "#0969DA",
           "icon": "./assets/images/notification-icon-phase24.png",
-          "defaultChannel": "messages"
+          "defaultChannel": "messages",
+          "sounds": [
+            "./assets/audio/incoming_call.wav"
+          ]
         }
       ],
+      "./plugins/with-call-foreground-service.cjs",
       [
         "expo-splash-screen",
         {

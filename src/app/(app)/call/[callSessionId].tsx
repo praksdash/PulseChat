@@ -54,6 +54,7 @@ export default function OutgoingVoiceCallScreen() {
   const roomRef = useRef<VoiceCallRoom | null>(null);
   const callStatusRef = useRef<CallSessionStatus>('ringing');
   const finalizingRef = useRef(false);
+  const connectionRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(true);
 
   const returnToConversation = useCallback(() => {
@@ -72,6 +73,7 @@ export default function OutgoingVoiceCallScreen() {
   }, [conversationId, peerName]);
 
   const disconnectRoom = useCallback(async () => {
+    connectionRef.current?.abort();
     const room = roomRef.current;
     roomRef.current = null;
     await room?.disconnect().catch(() => undefined);
@@ -139,10 +141,12 @@ export default function OutgoingVoiceCallScreen() {
     if (!callSessionId) return undefined;
 
     let disposed = false;
+    const connection = new AbortController();
+    connectionRef.current = connection;
     void (async () => {
       try {
         const credentials = await issueCallJoinCredentials(callSessionId);
-        const room = await connectOutgoingVoiceRoom(credentials);
+        const room = await connectOutgoingVoiceRoom(credentials, connection.signal);
         if (disposed || finalizingRef.current) {
           await room.disconnect();
           return;
@@ -150,6 +154,7 @@ export default function OutgoingVoiceCallScreen() {
         roomRef.current = room;
         const state = await markMyVoiceCallConnected(callSessionId);
         if (disposed || finalizingRef.current) return;
+        if (terminalStatuses.has(state.status)) { await finishFromRemote(); return; }
         callStatusRef.current = state.status;
         setCallStatus(state.status);
         setStage(
@@ -161,6 +166,7 @@ export default function OutgoingVoiceCallScreen() {
         );
       } catch (error) {
         if (disposed || finalizingRef.current) return;
+        await disconnectRoom();
         await endMyVoiceCall(callSessionId).catch(() => undefined);
         setErrorMessage(
           error instanceof Error ? error.message : 'Unable to connect this voice call.',
@@ -171,11 +177,12 @@ export default function OutgoingVoiceCallScreen() {
 
     return () => {
       disposed = true;
+      connection.abort();
       const room = roomRef.current;
       roomRef.current = null;
       void room?.disconnect();
     };
-  }, [callSessionId]);
+  }, [callSessionId, disconnectRoom, finishFromRemote]);
 
   useEffect(() => {
     if (!ringExpiresAt || callStatus !== 'ringing') return undefined;

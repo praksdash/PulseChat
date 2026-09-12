@@ -20,7 +20,7 @@ clients direct call-table writes.
 
 - `package.json`
 - `package-lock.json`
-- `assets/audio/incoming-call.wav`
+- `assets/audio/incoming_call.wav`
 - `src/app/(app)/_layout.tsx`
 - `src/app/(app)/incoming-call/[callSessionId].tsx`
 - `src/components/auth/index.ts`

@@ -37,8 +37,8 @@ test('Phase 27.8 publishes bounded camera media and supports switching', () => {
   const runtime = read('src/services/call-room-runtime.native.ts');
   const signer = read('supabase/functions/_shared/livekit-token.mjs');
   assert.match(runtime, /setCameraEnabled\(true/);
-  assert.match(runtime, /cameraTrack\.restartTrack\(\{[\s\S]+?facingMode:/);
-  assert.doesNotMatch(runtime, /mediaStreamTrack\.applyConstraints\(\{/);
+  assert.match(runtime, /await cameraTrack\.restartTrack\(\{ facingMode: expectedNativeFacing \}\)/);
+  assert.match(runtime, /resolvedNativeFacing !== expectedNativeFacing/);
   assert.doesNotMatch(runtime, /nativeCameraTrack\._switchCamera\(\)/);
   assert.match(signer, /callType === 'video'[\s\S]+?\['microphone', 'camera'\]/);
 });

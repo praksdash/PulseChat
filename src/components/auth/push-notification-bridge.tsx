@@ -4,6 +4,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 
 import { useAuth } from '@/hooks/use-auth';
+import { queueIncomingCallNotificationAction } from '@/services/call-notification-actions';
+import {
+  declineMyIncomingVideoCall,
+  declineMyIncomingVoiceCall,
+} from '@/services/call-service';
 import { getConversationSummary } from '@/services/conversation-service';
 import { getMessageDetail } from '@/services/message-service';
 import { subscribeToInboxMessages } from '@/services/inbox-message-events';
@@ -11,8 +16,12 @@ import { canShowBrowserNotifications, isBrowserTabHidden, showBrowserNotificatio
 import { emitConversationActivity, subscribeToConversationActivity } from '@/services/conversation-events';
 import { DEFAULT_NOTIFICATION_PREFERENCES, getMyConversationNotificationState, getMyNotificationPreferences, subscribeToNotificationPreferences } from '@/services/settings-service';
 import {
+  ANSWER_CALL_NOTIFICATION_ACTION,
   clearLastNotificationResponse,
+  DECLINE_CALL_NOTIFICATION_ACTION,
+  dismissNotification,
   getActivePushConversation,
+  getIncomingCallNotificationData,
   getLastNotificationResponse,
   registerForPushNotifications,
   resumePushRegistration,
@@ -85,6 +94,27 @@ export function PushNotificationBridge() {
     const requestId = response.notification.request.identifier;
     if (handledResponseIds.current.has(requestId)) return;
     handledResponseIds.current.add(requestId);
+
+    const incomingCall = getIncomingCallNotificationData(response.notification);
+    if (incomingCall) {
+      await clearLastNotificationResponse().catch(() => undefined);
+      if (response.actionIdentifier === DECLINE_CALL_NOTIFICATION_ACTION) {
+        const decline = incomingCall.callType === 'video'
+          ? declineMyIncomingVideoCall
+          : declineMyIncomingVoiceCall;
+        await decline(incomingCall.callSessionId).catch(() => undefined);
+        await dismissNotification(requestId).catch(() => undefined);
+        return;
+      }
+
+      queueIncomingCallNotificationAction({
+        callSessionId: incomingCall.callSessionId,
+        action: response.actionIdentifier === ANSWER_CALL_NOTIFICATION_ACTION
+          ? 'answer'
+          : 'open',
+      });
+      return;
+    }
 
     const conversationId = getConversationIdFromNotification(response.notification);
     if (!conversationId) return;
@@ -181,6 +211,7 @@ export function PushNotificationBridge() {
       void handleNotificationResponse(response);
     });
     const unsubscribeForeground = subscribeToForegroundNotifications((notification) => {
+      if (getIncomingCallNotificationData(notification)) return;
       const conversationId = getConversationIdFromNotification(notification);
       emitConversationActivity({ type: 'message', conversationId: conversationId ?? undefined });
       scheduleBadgeSync();

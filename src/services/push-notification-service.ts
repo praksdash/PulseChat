@@ -7,6 +7,19 @@ import { supabase } from '@/lib/supabase';
 import { registerExpoPushToken } from '@/services/push-token-service';
 
 export const MESSAGE_NOTIFICATION_CHANNEL = 'messages';
+// Android notification-channel behavior is persisted outside the app and most
+// sound/importance settings are immutable after first creation. A versioned ID
+// guarantees that the corrected lock-screen configuration is applied after an
+// upgrade from the first Phase 27.9 build.
+export const CALL_NOTIFICATION_CHANNEL = 'calls_v2';
+export const INCOMING_CALL_NOTIFICATION_CATEGORY = 'incoming_call';
+export const ANSWER_CALL_NOTIFICATION_ACTION = 'answer_call';
+export const DECLINE_CALL_NOTIFICATION_ACTION = 'decline_call';
+
+export type IncomingCallNotificationData = {
+  callSessionId: string;
+  callType: 'voice' | 'video';
+};
 
 let activeConversationId: string | null = null;
 let notificationHandlerConfigured = false;
@@ -38,10 +51,15 @@ export function configurePushNotificationHandler() {
   Notifications.setNotificationHandler({
     handleNotification: async (notification) => {
       const data = notification.request.content.data as Record<string, unknown> | undefined;
+      const isIncomingCall = data?.type === 'incoming_call';
       const incomingConversationId = typeof data?.conversationId === 'string'
         ? data.conversationId
         : null;
-      const shouldPresent = !incomingConversationId || incomingConversationId !== activeConversationId;
+      // Foreground call screens own ringtone and vibration. Remote call pushes
+      // are still received for reconciliation, but do not create a duplicate
+      // Android banner/sound while PulseChat is already visible.
+      const shouldPresent = !isIncomingCall
+        && (!incomingConversationId || incomingConversationId !== activeConversationId);
 
       return {
         shouldPlaySound: shouldPresent,
@@ -69,6 +87,61 @@ async function ensureAndroidMessageChannel() {
     enableVibrate: true,
     showBadge: true,
   });
+}
+
+async function ensureAndroidCallChannelAndCategory() {
+  if (Platform.OS !== 'android') return;
+
+  await Notifications.setNotificationChannelAsync(CALL_NOTIFICATION_CHANNEL, {
+    name: 'Incoming calls',
+    description: 'Incoming PulseChat voice and video calls',
+    importance: Notifications.AndroidImportance.MAX,
+    sound: 'incoming_call.wav',
+    vibrationPattern: [0, 650, 450, 650],
+    enableVibrate: true,
+    showBadge: false,
+    lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
+    audioAttributes: {
+      usage: Notifications.AndroidAudioUsage.NOTIFICATION_RINGTONE,
+      contentType: Notifications.AndroidAudioContentType.SONIFICATION,
+    },
+  });
+
+  await Notifications.setNotificationCategoryAsync(
+    INCOMING_CALL_NOTIFICATION_CATEGORY,
+    [
+      {
+        identifier: DECLINE_CALL_NOTIFICATION_ACTION,
+        buttonTitle: 'Decline',
+        options: { opensAppToForeground: false, isDestructive: true },
+      },
+      {
+        identifier: ANSWER_CALL_NOTIFICATION_ACTION,
+        buttonTitle: 'Answer',
+        options: { opensAppToForeground: true },
+      },
+    ],
+  );
+}
+
+export function getIncomingCallNotificationData(
+  notification: Notifications.Notification,
+): IncomingCallNotificationData | null {
+  const data = notification.request.content.data as Record<string, unknown> | undefined;
+  if (
+    data?.type !== 'incoming_call'
+    || typeof data.callSessionId !== 'string'
+    || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(data.callSessionId)
+    || (data.callType !== 'voice' && data.callType !== 'video')
+  ) {
+    return null;
+  }
+  return { callSessionId: data.callSessionId, callType: data.callType };
+}
+
+export async function dismissNotification(identifier: string) {
+  if (Platform.OS === 'web' || !identifier) return;
+  await Notifications.dismissNotificationAsync(identifier);
 }
 
 export function suspendPushRegistration() {
@@ -105,6 +178,7 @@ async function performPushRegistration(): Promise<PushRegistrationResult> {
 
   configurePushNotificationHandler();
   await ensureAndroidMessageChannel();
+  await ensureAndroidCallChannelAndCategory();
 
   let permissions = await Notifications.getPermissionsAsync();
   if (permissions.status !== 'granted') {
@@ -256,6 +330,33 @@ export async function sendLocalTestNotification() {
       data: { type: 'test' },
     },
     trigger: null,
+  });
+}
+
+export async function sendLocalCallAlertTestNotification() {
+  if (Platform.OS !== 'android') {
+    throw new Error('The lock-screen call alert test is available only on Android.');
+  }
+  configurePushNotificationHandler();
+  await ensureAndroidCallChannelAndCategory();
+
+  const permissions = await Notifications.getPermissionsAsync();
+  if (permissions.status !== 'granted') {
+    throw new Error('Notification permission is not granted.');
+  }
+
+  return Notifications.scheduleNotificationAsync({
+    content: {
+      title: 'PulseChat call alert test',
+      body: 'The incoming-call channel works on this phone.',
+      sound: 'incoming_call.wav',
+      data: { type: 'call_channel_test' },
+    },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+      seconds: 5,
+      channelId: CALL_NOTIFICATION_CHANNEL,
+    },
   });
 }
 

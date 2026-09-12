@@ -68,6 +68,8 @@ export default function ProfileScreen() {
         <View style={styles.section}>
           <AppText variant="captionStrong" tone="secondary" style={styles.sectionTitle}>SETTINGS</AppText>
           <SurfaceCard style={styles.settingsCard}>
+            <SettingsRow icon={{ ios: 'phone', android: 'call', web: 'call' }} title="Call history & privacy"
+              subtitle="Recent calls and incoming-call controls" onPress={() => router.push('/calls')} />
             <SettingsRow
               icon={{ ios: 'gearshape.fill', android: 'settings', web: 'settings' }}
               title="Settings"

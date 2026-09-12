@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "sourceFingerprint": "",
+  "versionName": "1.0.1",
+  "versionCode": 25,
+  "testedAt": "",
+  "apkFile": "PulseChat-preview.apk",
+  "apkSha256": "",
+  "devices": [],
+  "deployment": {
+    "migrationsApplied": false,
+    "functionsDeployed": false,
+    "minuteWorkerVerified": false,
+    "sameApkOnBothPhones": false,
+    "noDataClearingNeeded": false
+  },
+  "cases": {
+    "cold-reopen-signed-in": {
+      "status": "pending",
+      "runs": 0,
+      "evidenceFile": ""
+    },
+    "repeat-voice-video-calls": {
+      "status": "pending",
+      "runs": 0,
+      "evidenceFile": ""
+    },
+    "foreground-answer-decline": {
+      "status": "pending",
+      "runs": 0,
+      "evidenceFile": ""
+    },
+    "background-incoming": {
+      "status": "pending",
+      "runs": 0,
+      "evidenceFile": ""
+    },
+    "locked-incoming": {
+      "status": "pending",
+      "runs": 0,
+      "evidenceFile": ""
+    },
+    "process-killed-not-force-stopped": {
+      "status": "pending",
+      "runs": 0,
+      "evidenceFile": ""
+    },
+    "force-stop-limitation": {
+      "status": "pending",
+      "runs": 0,
+      "evidenceFile": ""
+    },
+    "microphone-camera-denied": {
+      "status": "pending",
+      "runs": 0,
+      "evidenceFile": ""
+    },
+    "mute-speaker-bluetooth": {
+      "status": "pending",
+      "runs": 0,
+      "evidenceFile": ""
+    },
+    "physical-camera-switch": {
+      "status": "pending",
+      "runs": 0,
+      "evidenceFile": ""
+    },
+    "video-background-camera-off": {
+      "status": "pending",
+      "runs": 0,
+      "evidenceFile": ""
+    },
+    "wifi-mobile-reconnect": {
+      "status": "pending",
+      "runs": 0,
+      "evidenceFile": ""
+    },
+    "airplane-recovery": {
+      "status": "pending",
+      "runs": 0,
+      "evidenceFile": ""
+    },
+    "caller-cancels-while-answering": {
+      "status": "pending",
+      "runs": 0,
+      "evidenceFile": ""
+    },
+    "history-all-outcomes": {
+      "status": "pending",
+      "runs": 0,
+      "evidenceFile": ""
+    },
+    "history-pagination": {
+      "status": "pending",
+      "runs": 0,
+      "evidenceFile": ""
+    },
+    "history-account-switch": {
+      "status": "pending",
+      "runs": 0,
+      "evidenceFile": ""
+    },
+    "privacy-calls-off": {
+      "status": "pending",
+      "runs": 0,
+      "evidenceFile": ""
+    },
+    "block-mid-call": {
+      "status": "pending",
+      "runs": 0,
+      "evidenceFile": ""
+    },
+    "worker-revokes-room": {
+      "status": "pending",
+      "runs": 0,
+      "evidenceFile": ""
+    },
+    "navigation-and-keyboard": {
+      "status": "pending",
+      "runs": 0,
+      "evidenceFile": ""
+    },
+    "chat-regression": {
+      "status": "pending",
+      "runs": 0,
+      "evidenceFile": ""
+    }
+  }
+}

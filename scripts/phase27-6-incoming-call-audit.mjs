@@ -16,7 +16,7 @@ export function auditIncomingVoiceCall(root = projectRoot) {
   const requiredFiles = [
     'supabase/migrations/202608300023_phase27_6_incoming_call_signaling.sql',
     'supabase/phase27_6_verify.sql',
-    'assets/audio/incoming-call.wav',
+    'assets/audio/incoming_call.wav',
     'src/services/call-events.ts',
     'src/services/call-service.ts',
     'src/services/inbox-realtime-service.ts',
@@ -35,7 +35,7 @@ export function auditIncomingVoiceCall(root = projectRoot) {
   const screen = read(root, 'src/app/(app)/incoming-call/[callSessionId].tsx');
   const layout = read(root, 'src/app/(app)/_layout.tsx');
   const packageJson = JSON.parse(read(root, 'package.json'));
-  const ringtone = fs.readFileSync(path.join(root, 'assets/audio/incoming-call.wav'));
+  const ringtone = fs.readFileSync(path.join(root, 'assets/audio/incoming_call.wav'));
 
   for (const contract of [
     'get_my_incoming_voice_call',
@@ -83,7 +83,7 @@ export function auditIncomingVoiceCall(root = projectRoot) {
     failures.push('The authenticated bridge cannot navigate to the incoming-call screen.');
   }
 
-  if (!screen.includes("require('../../../../assets/audio/incoming-call.wav')")
+  if (!screen.includes("require('../../../../assets/audio/incoming_call.wav')")
       || !screen.includes('createAudioPlayer(')
       || !screen.includes('ringtone.loop = true')
       || !screen.includes('Vibration.vibrate(')

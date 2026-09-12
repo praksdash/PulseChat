@@ -526,6 +526,9 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      list_my_call_history: { Args: { page_size?: number; before_created_at?: string; before_call_id?: string }; Returns: import('./call-history').CallHistoryEntry[]; };
+      get_my_call_preferences: { Args: Record<string, never>; Returns: import('./call-history').CallPreferences[]; };
+      update_my_call_preferences: { Args: { allow_calls: boolean; show_caller: boolean }; Returns: import('./call-history').CallPreferences[]; };
       record_client_diagnostics: {
         Args: { target_events: Json };
         Returns: number;

@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "applicationId": "com.prakashdash.pulsechat",
-  "versionName": "1.0.0",
-  "versionCode": 24,
+  "versionName": "1.0.1",
+  "versionCode": 25,
   "easProjectId": "40329ce9-8836-472f-b528-2d758663ce44",
   "easCliVersion": "23.2.0",
   "runtimeBundles": {

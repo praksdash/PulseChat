@@ -31,6 +31,9 @@ release/operations/owner-inputs.json
 
 # Local tooling
 .supabase/
+supabase/.temp/
+release/calls/device-evidence.json
+release/calls/evidence/
 .kotlin/
 *.tsbuildinfo
 npm-debug.*

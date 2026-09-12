@@ -58,8 +58,9 @@ test('Phase 27.5 requests microphone before creating and connecting the call', (
   const chat = read('src/app/(app)/chat/[conversationId].tsx');
   const room = read('src/services/call-room-runtime.native.ts');
   assert.ok(chat.indexOf("requestCallPermissions('voice')") < chat.indexOf('startOutgoingVoiceCall(conversationId)'));
-  assert.match(chat, /type Href/);
-  assert.match(chat, /pathname: '\/call\/\[callSessionId\]'[\s\S]+?as unknown as Href\)/);
+  assert.match(chat, /pathname: '\/call\/\[callSessionId\]'/);
+  assert.doesNotMatch(chat, /as unknown as Href/);
+  assert.match(read('package.json'), /"typecheck": "npm run routes:generate && tsc --noEmit"/);
   assert.match(room, /await startCallAudioSession\(\)/);
   assert.match(room, /await room\.connect\(credentials\.serverUrl, credentials\.token/);
   assert.match(room, /setMicrophoneEnabled\(true\)/);

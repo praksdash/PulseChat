@@ -33,6 +33,7 @@ function safeCallStartError(message: string | undefined) {
     'Direct conversation unavailable.',
     'Call recipient unavailable.',
     'Authentication required.',
+    'Too many call attempts. Please wait and try again.',
   ];
   return allowedMessages.includes(message)
     ? message
@@ -77,6 +78,16 @@ function parseCallState(value: unknown, callSessionId: string): VoiceCallState {
   };
 }
 
+function dispatchIncomingCallPush(callSessionId: string) {
+  void supabase.functions.invoke('send-call-push', {
+    body: { callSessionId },
+  }).then(({ error }) => {
+    if (error) console.warn('Unable to dispatch the incoming-call alert.');
+  }).catch(() => {
+    console.warn('Unable to dispatch the incoming-call alert.');
+  });
+}
+
 async function runCallAction(
   action:
     | 'accept_my_incoming_voice_call'
@@ -107,6 +118,7 @@ export async function startOutgoingVoiceCall(
   if (!call || call.call_type !== 'voice' || call.status !== 'ringing') {
     throw new Error('PulseChat could not start this voice call.');
   }
+  dispatchIncomingCallPush(call.call_session_id);
   return call;
 }
 
@@ -124,6 +136,7 @@ export async function startOutgoingVideoCall(
   if (!call || call.call_type !== 'video' || call.status !== 'ringing') {
     throw new Error('PulseChat could not start this video call.');
   }
+  dispatchIncomingCallPush(call.call_session_id);
   return call;
 }
 

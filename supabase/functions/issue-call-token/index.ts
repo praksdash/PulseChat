@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.111.0';
+import { readLimitedText } from '../_shared/read-call-request.mjs';
 
 import {
   callRoomName,
@@ -51,7 +52,7 @@ function getLiveKitConfiguration() {
 
   try {
     const parsedUrl = new URL(serverUrl);
-    if (parsedUrl.protocol !== 'wss:') return null;
+    if (parsedUrl.protocol !== 'wss:' || !parsedUrl.hostname.endsWith('.livekit.cloud') || parsedUrl.username || parsedUrl.password) return null;
     return {
       serverUrl: parsedUrl.toString().replace(/\/$/u, ''),
       apiKey,
@@ -88,8 +89,8 @@ Deno.serve(async (request) => {
       return jsonResponse({ ok: false, error: 'Authentication required.' }, 401);
     }
 
-    const rawBody = await request.text();
-    if (rawBody.length === 0 || rawBody.length > MAX_REQUEST_CHARACTERS) {
+    const rawBody = await readLimitedText(request, MAX_REQUEST_CHARACTERS).catch(() => null);
+    if (!rawBody || rawBody.length > MAX_REQUEST_CHARACTERS) {
       return jsonResponse({ ok: false, error: 'Invalid request.' }, 400);
     }
 
@@ -127,7 +128,12 @@ Deno.serve(async (request) => {
       return jsonResponse({ ok: false, error: 'Call session not found.' }, 404);
     }
 
-    const call = data as CallSessionRow;
+    const { data: authorized, error: authorizationError } = await authClient.rpc('authorize_my_call_token', { target_call_session_id: callSessionId });
+    if (authorizationError || !authorized?.[0]) {
+      const limited = authorizationError?.message === 'Too many call attempts. Please wait and try again.';
+      return jsonResponse({ ok: false, error: limited ? 'Too many call attempts. Please wait and try again.' : 'Call unavailable.' }, limited ? 429 : 403);
+    }
+    const call = authorized[0] as CallSessionRow;
     const nowMilliseconds = Date.now();
     if (!callIsJoinableBy(call, user.id, nowMilliseconds)) {
       return jsonResponse({ ok: false, error: 'Call is not joinable.' }, 409);
@@ -164,4 +170,3 @@ Deno.serve(async (request) => {
     return jsonResponse({ ok: false, error: 'Unable to issue a call token.' }, 500);
   }
 });
-

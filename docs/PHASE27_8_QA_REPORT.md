@@ -8,11 +8,11 @@ Phase 27.8 source QA passed. This report does not claim owner Supabase
 deployment, EAS cloud build, or two-phone video acceptance.
 
 The first device test found that generic `applyConstraints` did not change the
-physical Android camera. Source inspection confirmed that this WebRTC version's
-deprecated `_switchCamera()` delegates to the same constrained Android path.
-The corrected implementation now uses LiveKit `restartTrack({ facingMode })`,
-which reacquires the selected physical camera and replaces the published sender
-track. The Phase 27.8 audit rejects both ineffective implementations.
+physical Android camera. A later Phase 27.9 device regression also showed that
+React Native WebRTC's private `_switchCamera()` can return before its asynchronous
+constraint change completes. The current implementation awaits LiveKit's public
+`restartTrack({ facingMode })` operation and verifies the resolved facing mode
+before updating preview mirroring.
 
 | Check | Result |
 | --- | --- |
@@ -41,11 +41,3 @@ track. The Phase 27.8 audit rejects both ineffective implementations.
 2. Build a fresh EAS preview APK with the pinned EAS CLI 23.2.0.
 3. Complete every two-phone row in `docs/PHASE27_8_ACCEPTANCE.md`.
 4. Record approval before Phase 27.9.
-
-## EAS npm 10 lockfile correction
-
-The first camera-hotfix cloud build failed in **Install dependencies** because
-EAS ran npm 10 and required the optional nested EAS TypeScript 5.9.3 peer that
-npm 11 had omitted from the lockfile. The lock was regenerated with npm 10.9.4,
-the nested entry is committed without changing the app compiler (TypeScript
-6.0.3), and the Phase 26 regression audit again requires both entries.

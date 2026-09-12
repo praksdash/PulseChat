@@ -79,12 +79,4 @@ test('Phase 26 lockfile keeps the app compiler while matching the current EAS CL
     packageJson.devDependencies['eas-cli'],
   );
   assert.equal(packageJson.devDependencies['eas-cli'], '23.2.0');
-  assert.deepEqual(
-    {
-      version: packageLock.packages['node_modules/eas-cli/node_modules/typescript'].version,
-      optional: packageLock.packages['node_modules/eas-cli/node_modules/typescript'].optional,
-      peer: packageLock.packages['node_modules/eas-cli/node_modules/typescript'].peer,
-    },
-    { version: '5.9.3', optional: true, peer: true },
-  );
 });

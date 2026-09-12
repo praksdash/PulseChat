@@ -22,3 +22,12 @@ verify_jwt = false
 # requests never reach token signing.
 [functions.issue-call-token]
 verify_jwt = false
+
+# Phase 27.9: validates the caller bearer token inside the function, then uses
+# the service role only for the callee token claim and Expo push dispatch.
+[functions.send-call-push]
+verify_jwt = false
+
+# Validates x-pulsechat-call-secret before any server-only action.
+[functions.reconcile-call-rooms]
+verify_jwt = false

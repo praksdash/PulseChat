@@ -9,8 +9,8 @@ const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 const platform = process.argv[2];
 const outputDirectory = process.argv[3];
 
-if (!['android', 'web'].includes(platform) || !/^dist-phase(?:24|25|26|27-(?:4|5|6|7|8))-[a-z0-9-]+$/i.test(outputDirectory ?? '')) {
-  process.stderr.write('Usage: node scripts/phase24-expo-export.mjs <android|web> <dist-phase24-*|dist-phase25-*|dist-phase26-*|dist-phase27-4-*|dist-phase27-5-*|dist-phase27-6-*|dist-phase27-7-*|dist-phase27-8-* directory>\n');
+if (!['android', 'web'].includes(platform) || !/^dist-phase(?:24|25|26|27-(?:4|5|6|7|8|9)|27-(?:10|11|12))-[a-z0-9-]+$/i.test(outputDirectory ?? '')) {
+  process.stderr.write('Usage: node scripts/phase24-expo-export.mjs <android|web> <dist-phase24-*|dist-phase25-*|dist-phase26-*|dist-phase27-4-*|dist-phase27-5-*|dist-phase27-6-*|dist-phase27-7-*|dist-phase27-8-*|dist-phase27-9-* directory>\n');
   process.exit(1);
 }
 

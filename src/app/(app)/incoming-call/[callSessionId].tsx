@@ -15,6 +15,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { VoiceCallControls } from '@/components/calls';
 import { AppButton, AppIcon, AppText, Avatar } from '@/components/ui';
+import {
+  consumeIncomingCallNotificationAction,
+  subscribeToIncomingCallNotificationActions,
+} from '@/services/call-notification-actions';
 import { requestCallPermissions } from '@/services/call-media-runtime';
 import { connectOutgoingVoiceRoom } from '@/services/call-room-runtime';
 import {
@@ -62,6 +66,7 @@ export default function IncomingVoiceCallScreen() {
   const stageRef = useRef<IncomingCallStage>('ringing');
   const localAnswerRef = useRef(false);
   const finalizingRef = useRef(false);
+  const connectionRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(true);
 
   const updateStage = useCallback((nextStage: IncomingCallStage) => {
@@ -86,6 +91,7 @@ export default function IncomingVoiceCallScreen() {
   }, []);
 
   const disconnectRoom = useCallback(async () => {
+    connectionRef.current?.abort();
     const room = roomRef.current;
     roomRef.current = null;
     await room?.disconnect().catch(() => undefined);
@@ -115,6 +121,7 @@ export default function IncomingVoiceCallScreen() {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      connectionRef.current?.abort();
     };
   }, []);
 
@@ -146,7 +153,7 @@ export default function IncomingVoiceCallScreen() {
     }
 
     const ringtone = createAudioPlayer(
-      require('../../../../assets/audio/incoming-call.wav'),
+      require('../../../../assets/audio/incoming_call.wav'),
       { updateInterval: 1000, keepAudioSessionActive: false },
     );
     ringtoneRef.current = ringtone;
@@ -204,14 +211,10 @@ export default function IncomingVoiceCallScreen() {
   useEffect(() => {
     if (!call) return undefined;
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') return;
-      if (stageRef.current === 'ringing') silenceRingtone();
-      if (stageRef.current === 'joining' || stageRef.current === 'active') {
-        void endByUser();
-      }
+      if (state !== 'active' && stageRef.current === 'ringing') silenceRingtone();
     });
     return () => subscription.remove();
-  }, [call, endByUser, silenceRingtone]);
+  }, [call, silenceRingtone]);
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -228,9 +231,12 @@ export default function IncomingVoiceCallScreen() {
     silenceRingtone();
     setErrorMessage(null);
     let accepted = false;
+    const connection = new AbortController();
+    connectionRef.current = connection;
 
     try {
       const permission = await requestCallPermissions('voice');
+      if (!mountedRef.current || finalizingRef.current || connection.signal.aborted) return;
       if (!permission.canStart) {
         localAnswerRef.current = false;
         updateStage('ringing');
@@ -250,8 +256,8 @@ export default function IncomingVoiceCallScreen() {
       updateStage('joining');
 
       const credentials = await issueCallJoinCredentials(callSessionId);
-      const room = await connectOutgoingVoiceRoom(credentials);
-      if (finalizingRef.current) {
+      const room = await connectOutgoingVoiceRoom(credentials, connection.signal);
+      if (!mountedRef.current || finalizingRef.current) {
         await room.disconnect();
         return;
       }
@@ -265,6 +271,7 @@ export default function IncomingVoiceCallScreen() {
     } catch (error) {
       await disconnectRoom();
       if (accepted) await endMyVoiceCall(callSessionId).catch(() => undefined);
+      if (!mountedRef.current || finalizingRef.current) return;
       localAnswerRef.current = false;
       setErrorMessage(
         error instanceof Error ? error.message : 'Unable to answer this voice call.',
@@ -278,6 +285,18 @@ export default function IncomingVoiceCallScreen() {
     silenceRingtone,
     updateStage,
   ]);
+
+  useEffect(() => {
+    if (!call || !callSessionId) return undefined;
+    const consumeAction = () => {
+      const action = consumeIncomingCallNotificationAction(callSessionId);
+      if (action?.action === 'answer') void answerCall();
+    };
+    consumeAction();
+    return subscribeToIncomingCallNotificationActions((action) => {
+      if (action.callSessionId === callSessionId) consumeAction();
+    });
+  }, [answerCall, call, callSessionId]);
 
   const declineCall = useCallback(async () => {
     if (!callSessionId || finalizingRef.current || stageRef.current !== 'ringing') return;

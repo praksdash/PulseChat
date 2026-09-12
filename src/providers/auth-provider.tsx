@@ -13,6 +13,7 @@ import { registerForPushNotifications, resumePushRegistration, suspendPushRegist
 import { disableStoredExpoPushToken } from '@/services/push-token-service';
 import type { Profile } from '@/types/profile';
 import { getFriendlyAuthError } from '@/utils/auth-errors';
+import { createSessionRestorer } from '@/utils/session-restorer';
 
 export type SignUpResult = {
   error: string | null;
@@ -25,6 +26,8 @@ type AuthContextValue = {
   profile: Profile | null;
   isAuthenticated: boolean;
   isInitializing: boolean;
+  initializationError: string | null;
+  retryInitialization: () => void;
   isProfileLoading: boolean;
   configurationError: string | null;
   signIn: (email: string, password: string) => Promise<string | null>;
@@ -42,6 +45,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isInitializing, setIsInitializing] = useState(true);
+  const [initializationError, setInitializationError] = useState<string | null>(null);
+  const [restoreAttempt, setRestoreAttempt] = useState(0);
+  const retryInitialization = useCallback(() => { setInitializationError(null); setIsInitializing(true); setRestoreAttempt(n => n + 1); }, []);
+  const currentAccessTokenRef = useRef<string | null>(null);
   const [isProfileLoading, setIsProfileLoading] = useState(false);
   const signedUrlCacheOwnerRef = useRef<string | null>(null);
   const profileRequestSequenceRef = useRef(0);
@@ -51,6 +58,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     // Update the native request fallback before rendering authenticated
     // screens, so their first RPC cannot race ahead of secure storage.
     setSupabaseSessionAccessToken(nextSession?.access_token);
+    currentAccessTokenRef.current = nextSession?.access_token ?? null;
     setSession(nextSession);
   }, []);
 
@@ -120,47 +128,38 @@ export function AuthProvider({ children }: PropsWithChildren) {
       return;
     }
 
-    let mounted = true;
-
-    void supabase.auth.getSession().then(async ({ data, error }: { data: { session: Session | null }; error: Error | null }) => {
-      if (!mounted) return;
-      if (error) console.warn('Unable to restore auth session:', error.message);
-
-      let restoredSession = data.session ?? null;
-      if (Platform.OS !== 'web' && restoredSession) {
-        const validation = await supabase.auth.getUser(restoredSession.access_token);
-        if (!mounted) return;
-        if (validation.error && !isRetryableNetworkError(validation.error)) {
-          console.warn('Stored Android session is no longer valid. Sign-in is required.');
-          await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
-          restoredSession = null;
-        } else if (validation.data.user) {
-          restoredSession = { ...restoredSession, user: validation.data.user };
-        }
-      }
-
-      applySession(restoredSession);
-      setIsInitializing(false);
-    }).catch((restoreError: unknown) => {
-      if (!mounted) return;
-      console.warn('Unable to initialize auth session:', restoreError);
-      applySession(null);
-      setIsInitializing(false);
+    const restorer = createSessionRestorer<Session>({
+      read: async () => { const { data, error } = await supabase.auth.getSession(); if (error) throw error; return data.session; },
+      ready: next => { applySession(next); setInitializationError(null); setIsInitializing(false); },
+      failed: setInitializationError,
     });
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event: string, nextSession: Session | null) => {
-      if (!mounted) return;
-      applySession(nextSession);
-      setIsInitializing(false);
+      restorer.sessionChanged(nextSession);
     });
 
     return () => {
-      mounted = false;
+      restorer.stop();
       subscription.unsubscribe();
     };
-  }, [applySession]);
+  }, [applySession, restoreAttempt]);
+
+  useEffect(() => {
+    if (Platform.OS === 'web' || !session?.access_token) return;
+    const restoredSession = session;
+    let active = true;
+    // Validate after rendering, outside the Auth callback. Network/server
+    // errors never delete the saved session or block the launch screen.
+    void supabase.auth.getUser(restoredSession.access_token).then(async validation => {
+      if (!active || currentAccessTokenRef.current !== restoredSession.access_token) return;
+      if (validation.error?.status === 401 && !isRetryableNetworkError(validation.error)) {
+        await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
+      }
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, [session]);
 
   useEffect(() => {
     if (!sessionUserId || !isSupabaseConfigured) {
@@ -251,6 +250,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
       profile,
       isAuthenticated: Boolean(session?.user),
       isInitializing,
+      initializationError,
+      retryInitialization,
       isProfileLoading,
       configurationError: isSupabaseConfigured ? null : missingConfigurationMessage,
       signIn,
@@ -258,7 +259,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       signOut,
       refreshProfile,
     }),
-    [isInitializing, isProfileLoading, profile, refreshProfile, session, signIn, signOut, signUp],
+    [isInitializing, initializationError, retryInitialization, isProfileLoading, profile, refreshProfile, session, signIn, signOut, signUp],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

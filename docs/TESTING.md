@@ -482,3 +482,34 @@ install, upgrade, push, and two-phone physical evidence.
    Answer, two-way video/audio, both camera switches, Camera off/on, Mute,
    Speaker, End from each party, permission denial, and Home/background.
 3. Record the tested build and owner approval before starting Phase 27.9.
+
+## Phase 27.9 Android background-call tests
+
+### Source gate
+
+1. Run `npm ci`, then `npm run qa:phase27-9`.
+2. Require zero TypeScript, lint, unit/static, secret, release, native, call,
+   Android-export, and Web-export failures.
+3. Apply `202609020026_phase27_9_background_calls.sql`, run
+   `supabase/phase27_9_verify.sql`, and require four `true` results.
+4. Deploy `send-call-push` with `--no-verify-jwt`; the function performs its own
+   bearer validation before using the server-only delivery claim.
+5. Confirm an FCM V1 Google service-account key is uploaded to EAS for the same
+   Firebase project used by `google-services.json`.
+
+### Two-phone gate
+
+1. Install the same fresh Phase 27.9 hotfix preview APK on both phones.
+2. In a connected video call, switch the camera on each phone and confirm the
+   physical front/rear camera changes rather than only left/right mirroring.
+3. On Phone B run **Test lock-screen call alert** and lock it immediately. The
+   local alert must appear after about five seconds.
+4. Then run **Test remote push from server**. If the local alert works but the
+   remote alert does not, investigate the EAS FCM V1 credential and Expo push
+   receipt instead of changing Android UI code.
+5. Follow `docs/PHASE27_9_ACCEPTANCE.md` for Home/background, locked screen,
+   swipe-away termination, Answer, Decline, voice background continuity,
+   video camera pause/restore, and remote end.
+6. Do not test by Android **Force stop** and call that a failure: Force stop
+   blocks app notifications until the user manually opens the app again.
+7. Record the exact EAS build and owner approval before Phase 27.10.

@@ -5,12 +5,14 @@ import type { CallJoinCredentials, OutgoingVoiceRoom, VideoCallRoom } from '@/ty
 // scope selected in Phase 27.1.
 export async function connectOutgoingVoiceRoom(
   _credentials: CallJoinCredentials,
+  _signal?: AbortSignal,
 ): Promise<OutgoingVoiceRoom> {
   throw new Error('Voice calls are supported only in the PulseChat Android build.');
 }
 
 export async function connectOutgoingVideoRoom(
   _credentials: CallJoinCredentials,
+  _signal?: AbortSignal,
 ): Promise<VideoCallRoom> {
   throw new Error('Video calls are supported only in the PulseChat Android build.');
 }

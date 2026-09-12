@@ -61,13 +61,21 @@ try {
   const failures = [];
   const androidRoot = path.join(tempProject, 'android');
   requireMatch(path.join(androidRoot, 'app', 'build.gradle'), /applicationId\s+["']com\.prakashdash\.pulsechat["']/, 'Generated Gradle applicationId is incorrect.', failures);
-  requireMatch(path.join(androidRoot, 'app', 'build.gradle'), /versionCode\s+24\b/, 'Generated Gradle versionCode is not 24.', failures);
-  requireMatch(path.join(androidRoot, 'app', 'build.gradle'), /versionName\s+["']1\.0\.0["']/, 'Generated Gradle versionName is not 1.0.0.', failures);
+  const identity = JSON.parse(fs.readFileSync(path.join(projectRoot, 'release/android-release-baseline.json'), 'utf8'));
+  const gradle = fs.readFileSync(path.join(androidRoot, 'app', 'build.gradle'), 'utf8');
+  if (Number(gradle.match(/\bversionCode\s+(\d+)/)?.[1]) !== identity.versionCode) failures.push('Generated Gradle versionCode differs from the release baseline.');
+  if (gradle.match(/\bversionName\s+["']([^"']+)["']/)?.[1] !== identity.versionName) failures.push('Generated Gradle versionName differs from the release baseline.');
   requireMatch(path.join(androidRoot, 'app', 'src', 'main', 'AndroidManifest.xml'), /android\.permission\.CAMERA/, 'Generated manifest is missing CAMERA.', failures);
   requireMatch(path.join(androidRoot, 'app', 'src', 'main', 'AndroidManifest.xml'), /android\.permission\.RECORD_AUDIO/, 'Generated manifest is missing RECORD_AUDIO.', failures);
   requireMatch(path.join(androidRoot, 'app', 'src', 'main', 'AndroidManifest.xml'), /android\.permission\.MODIFY_AUDIO_SETTINGS/, 'Generated manifest is missing MODIFY_AUDIO_SETTINGS.', failures);
   requireMatch(path.join(androidRoot, 'app', 'src', 'main', 'AndroidManifest.xml'), /android\.permission\.BLUETOOTH_CONNECT/, 'Generated manifest is missing BLUETOOTH_CONNECT.', failures);
   requireMatch(path.join(androidRoot, 'app', 'src', 'main', 'AndroidManifest.xml'), /android\.permission\.POST_NOTIFICATIONS/, 'Generated manifest is missing POST_NOTIFICATIONS.', failures);
+  requireMatch(path.join(androidRoot, 'app', 'src', 'main', 'AndroidManifest.xml'), /android\.permission\.FOREGROUND_SERVICE_MICROPHONE/, 'Generated manifest is missing FOREGROUND_SERVICE_MICROPHONE.', failures);
+  requireMatch(path.join(androidRoot, 'app', 'src', 'main', 'AndroidManifest.xml'), /com\.supersami\.foregroundservice\.ForegroundService[^>]+android:foregroundServiceType=["']microphone["']/, 'Generated manifest is missing the microphone call foreground service.', failures);
+  if (fs.existsSync(path.join(androidRoot, 'app', 'src', 'main', 'AndroidManifest.xml'))
+      && /<activity[^>]+android:name=["']com\.supersami\.foregroundservice\.MainActivity["'](?![^>]+tools:node=["']remove["'])/s.test(fs.readFileSync(path.join(androidRoot, 'app', 'src', 'main', 'AndroidManifest.xml'), 'utf8'))) {
+    failures.push('Generated manifest retained the invalid foreground-service library launcher activity.');
+  }
   requireMatch(path.join(androidRoot, 'app', 'src', 'main', 'AndroidManifest.xml'), /io\.livekit\.reactnative\.expo\.ANDROID_AUDIO_TYPE[^>]+android:value=["']communication["']/, 'Generated manifest is missing the LiveKit communication-audio configuration.', failures);
   requireMatch(path.join(androidRoot, 'app', 'src', 'main', 'AndroidManifest.xml'), /android:windowSoftInputMode=["'][^"']*adjustResize[^"']*["']/, 'Generated Android activity does not resize for the software keyboard.', failures);
   requireMatch(path.join(androidRoot, 'app', 'src', 'main', 'res', 'mipmap-anydpi-v26', 'ic_launcher.xml'), /adaptive-icon/, 'Generated adaptive launcher icon is missing.', failures);
@@ -90,7 +98,7 @@ try {
   if (failures.length > 0) process.exitCode = 1;
   else {
     process.stdout.write(`[PASS] Android native prebuild generated ${sourceOnly ? 'source-only' : 'configured'} release inputs.\n`);
-    process.stdout.write('[PASS] applicationId, version, keyboard resize, messaging/call permissions, LiveKit audio, assets, and Firebase wiring are consistent.\n');
+    process.stdout.write('[PASS] applicationId, version, keyboard resize, messaging/call permissions, call foreground service, LiveKit audio, assets, and Firebase wiring are consistent.\n');
   }
 } catch (error) {
   process.stderr.write(`[FAIL] ${error instanceof Error ? error.message : String(error)}\n`);

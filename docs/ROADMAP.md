@@ -23,15 +23,21 @@ Phase 27.6 added private foreground incoming-call signaling, missed-event
 reconciliation, and a bounded ringtone screen. Phase 27.7 added auth-bound
 Answer, Decline, Join and End transitions plus Android Mute and Speaker
 controls; the owner reported its two-phone flow successful before approving the
-next micro-phase. Phase 27.8 is now source-complete with foreground one-to-one
-video, local/remote rendering, camera on/off, and front/rear switching. Its
-owner migration, fresh preview APK, and two-phone video checks remain open.
+next micro-phase. Phase 27.8 added foreground one-to-one video, local/remote
+rendering, camera on/off, and front/rear switching; the owner reported its
+two-phone tests complete. Phase 27.9 is now source-complete with authenticated
+and deduplicated incoming-call push, lock-screen Answer/Decline, terminated-app
+notification routing, a connected-call microphone foreground service, and
+video camera pause/restore around Android backgrounding.
+Its current hotfix awaits a physical front/rear track restart before changing
+preview mirroring, uses a fresh `calls_v2` Android channel, exposes a delayed
+local lock-screen diagnostic, and retries transient Expo push-service errors.
 Phase 26 remains the stable application baseline.
 
-Phase 27.9 must not start until the Phase 27.8 migration verifies and a new EAS
-preview APK on two phones passes video Answer/Decline, two-way audio/video,
-camera switching, camera on/off, retained voice controls, End from either party,
-permission denial, and foreground lifecycle checks.
+Phase 27.10 must not start until the Phase 27.9 migration and `send-call-push`
+function are deployed and a fresh preview APK passes every background, lock
+screen, swipe-away termination, Answer/Decline, voice continuity, video camera
+pause/restore, and remote-end check in `docs/PHASE27_9_ACCEPTANCE.md`.
 
 No later Phase 27 micro-phase starts automatically. Complete and review each
 small objective independently, while continuing to track every open Phase

@@ -153,11 +153,14 @@ export function auditObservability(root = projectRoot, { sourceOnly = false } = 
   if (lockedEasCli?.version !== packageJson.devDependencies?.['eas-cli']) {
     failures.push('The installed EAS CLI lock entry must match the exact project dependency.');
   }
-  const easNestedTypeScript = packageLock.packages?.['node_modules/eas-cli/node_modules/typescript'];
-  if (easNestedTypeScript?.version !== '5.9.3'
-    || easNestedTypeScript?.peer !== true
-    || easNestedTypeScript?.optional !== true) {
-    failures.push('The lockfile must retain the npm 10-compatible nested EAS TypeScript 5.9.3 peer.');
+  const easMajor = Number.parseInt(lockedEasCli?.version?.split('.')[0] ?? '', 10);
+  if (Number.isFinite(easMajor) && easMajor < 23) {
+    const easNestedTypeScript = packageLock.packages?.['node_modules/eas-cli/node_modules/typescript'];
+    if (easNestedTypeScript?.version !== '5.9.3'
+      || easNestedTypeScript?.peer !== true
+      || easNestedTypeScript?.optional !== true) {
+      failures.push('EAS CLI 22 requires the npm 10-compatible nested TypeScript 5.9.3 peer.');
+    }
   }
 
   for (const ignoreFile of ['.gitignore', '.easignore']) {

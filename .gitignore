@@ -54,3 +54,6 @@ release/operations/owner-inputs.json
 
 # Supabase CLI local state
 .supabase/
+supabase/.temp/
+release/calls/device-evidence.json
+release/calls/evidence/

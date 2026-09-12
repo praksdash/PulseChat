@@ -34,9 +34,10 @@ test('Phase 27.5 keeps image-picker from removing Android microphone permission'
   assert.notEqual(imagePickerPlugin[1].microphonePermission, false);
 });
 
-test('Phase 27.4 initializes media without prompting on startup', () => {
+test('Phase 27.4 initializes media at call use without prompting on startup', () => {
   const rootLayout = read('src/app/_layout.tsx');
-  assert.match(rootLayout, /initializeCallMediaRuntime\(\)/);
+  assert.match(read('src/services/call-room-runtime.native.ts'), /initializeCallMediaRuntime\(\)/);
+  assert.doesNotMatch(rootLayout, /initializeCallMediaRuntime\(\)/);
   assert.doesNotMatch(rootLayout, /requestCallPermissions\(/);
 });
 

@@ -100,7 +100,7 @@ export function auditVideoCalls(root = projectRoot) {
   }
 
   for (const contract of [
-    'connectOutgoingVideoRoom(credentials)',
+    'connectOutgoingVideoRoom(credentials, connection.signal)',
     'setCameraEnabled(nextEnabled)',
     'room.switchCamera()',
     '<VideoCallStage',
@@ -121,7 +121,8 @@ export function auditVideoCalls(root = projectRoot) {
   }
 
   if (!nativeRoom.includes('setCameraEnabled(true')
-      || !nativeRoom.includes('cameraTrack.restartTrack({')
+      || !nativeRoom.includes('cameraTrack.restartTrack({ facingMode: expectedNativeFacing })')
+      || !nativeRoom.includes('resolvedNativeFacing !== expectedNativeFacing')
       || !nativeRoom.includes('RoomEvent.TrackSubscribed')
       || !nativeRoom.includes('subscribeVideoTracks:')) {
     failures.push('Native LiveKit camera publication, switching, or track observation is incomplete.');

@@ -4,9 +4,12 @@ PulseChat is a Telegram-inspired messaging prototype built with React Native, Ex
 
 ## Current milestone
 
-Phase 24 — Prototype V1 Android release candidate. Reproducible release source,
-PulseChat brand assets, EAS profiles, and release/native audits are implemented;
-the owner-signed EAS preview APK and physical two-phone acceptance remain open.
+Phase 27.9–27.12 — calling lifecycle, private history, access controls and release verification.
+Android identity: **1.0.1 (25)**. Start with
+[the installation runbook](docs/PHASE27_9_TO_12_RUNBOOK.md) and
+[the two-phone checklist](docs/PHASE27_12_DEVICE_QA.md).
+This is source code; cloud deployment, a signed preview APK and physical-device acceptance remain owner steps.
+Historical phase documents below describe the earlier milestones.
 
 ## Prototype V1 success scope
 

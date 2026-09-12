@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon } from '@/components/ui';
 import { getMyTotalUnreadCount } from '@/services/conversation-service';
@@ -8,8 +9,10 @@ import { useAppTheme } from '@/theme';
 
 export default function TabsLayout() {
   const theme = useAppTheme();
+  const insets = useSafeAreaInsets();
   const [totalUnread, setTotalUnread] = useState(0);
   const unreadRequestSequenceRef = useRef(0);
+  const tabBarBottomPadding = Math.max(insets.bottom, 7);
 
   const refreshUnread = useCallback(async () => {
     const requestId = ++unreadRequestSequenceRef.current;
@@ -44,9 +47,9 @@ export default function TabsLayout() {
         tabBarStyle: {
           backgroundColor: theme.colors.surface,
           borderTopColor: theme.colors.border,
-          height: 64,
+          height: 57 + tabBarBottomPadding,
           paddingTop: 7,
-          paddingBottom: 7,
+          paddingBottom: tabBarBottomPadding,
         },
       }}>
       <Tabs.Screen

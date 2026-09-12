@@ -109,8 +109,8 @@ export function auditCallNative(root = projectRoot) {
   if (fallbackRuntime.includes('@livekit/react-native')) {
     failures.push('The Web fallback must not import the native LiveKit package.');
   }
-  if (!rootLayout.includes('initializeCallMediaRuntime();')) {
-    failures.push('The root layout must register native WebRTC globals before call use.');
+  if (!read(root, 'src/services/call-room-runtime.native.ts').includes('initializeCallMediaRuntime();')) {
+    failures.push('The native room must register WebRTC globals before creating a Room.');
   }
   if (rootLayout.includes('requestCallPermissions(')) {
     failures.push('Call permissions must not be requested during app startup.');

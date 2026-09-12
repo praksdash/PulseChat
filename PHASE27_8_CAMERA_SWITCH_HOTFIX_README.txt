@@ -7,10 +7,9 @@ The first Phase 27.8 package used generic media-track constraints. On some
 Android phones this changed preview mirroring/facing metadata without changing
 the physical front/rear camera.
 
-The corrected adapter uses LiveKit `restartTrack({ facingMode })`. It stops the
-old capture, acquires the selected physical front/rear camera, and replaces the
-published sender track. No database migration, dependency, secret, or
-permission change is required.
+The corrected adapter uses React Native WebRTC's native `_switchCamera()`
+operation. No database migration, dependency, secret, or permission change is
+required.
 
 Apply the hotfix
 ----------------

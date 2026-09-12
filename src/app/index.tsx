@@ -1,5 +1,6 @@
 import { Redirect } from 'expo-router';
-
-export default function IndexScreen() {
-  return <Redirect href="/login" />;
+import { useAuth } from '@/hooks/use-auth';
+export default function LaunchScreen() {
+  const { isAuthenticated } = useAuth();
+  return <Redirect href={isAuthenticated ? '/chats' : '/login'} />;
 }
