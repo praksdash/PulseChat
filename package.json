@@ -158,7 +158,11 @@
     "audit:communities:approval": "node scripts/phase29-4-membership-approval-audit.mjs",
     "check:android:phase29-4": "node scripts/phase24-expo-export.mjs android dist-phase29-4-android-check",
     "check:web:phase29-4": "node scripts/phase24-expo-export.mjs web dist-phase29-4-web-check",
-    "qa:phase29-4": "npm run verify:security && npm run qa:preflight:source && npm run audit:accessibility && npm run release:audit:source && npm run ops:audit:source && npm run audit:calls:release:source && npm run audit:communities:schema && npm run audit:communities:creation && npm run audit:communities:requests && npm run audit:communities:approval && npm run check:android:phase29-4 && npm run check:web:phase29-4"
+    "qa:phase29-4": "npm run verify:security && npm run qa:preflight:source && npm run audit:accessibility && npm run release:audit:source && npm run ops:audit:source && npm run audit:calls:release:source && npm run audit:communities:schema && npm run audit:communities:creation && npm run audit:communities:requests && npm run audit:communities:approval && npm run check:android:phase29-4 && npm run check:web:phase29-4",
+    "audit:communities:verification": "node scripts/phase29-5-resident-verification-audit.mjs",
+    "check:android:phase29-5": "node scripts/phase24-expo-export.mjs android dist-phase29-5-android-check",
+    "check:web:phase29-5": "node scripts/phase24-expo-export.mjs web dist-phase29-5-web-check",
+    "qa:phase29-5": "npm run verify:security && npm run qa:preflight:source && npm run audit:accessibility && npm run release:audit:source && npm run ops:audit:source && npm run audit:calls:release:source && npm run audit:communities:schema && npm run audit:communities:creation && npm run audit:communities:requests && npm run audit:communities:approval && npm run audit:communities:verification && npm run check:android:phase29-5 && npm run check:web:phase29-5"
   },
   "private": true
 }

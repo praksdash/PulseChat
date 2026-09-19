@@ -56,6 +56,7 @@ export default function AppLayout() {
         <Stack.Screen name="communities/join" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="communities/[communityId]" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="communities/[communityId]/requests" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="communities/[communityId]/verification" options={{ animation: 'slide_from_right' }} />
       </Stack>
     </View>
   );

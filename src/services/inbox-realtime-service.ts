@@ -5,7 +5,9 @@ import { emitCallSignal, type CallSignalEvent } from '@/services/call-events';
 import { emitInboxMessage, type InboxMessageEvent } from '@/services/inbox-message-events';
 import { emitGroupMembershipEvent } from '@/services/group-membership-events';
 import {
+  emitCommunityIdentityVerificationEvent,
   emitCommunityMembershipEvent,
+  type CommunityIdentityVerificationEvent,
   type CommunityMembershipEvent,
 } from '@/services/community-membership-events';
 import { markAllPendingDelivered, markConversationDelivered } from '@/services/receipt-service';
@@ -109,6 +111,24 @@ function parseCommunityMembershipEvent(event: unknown): CommunityMembershipEvent
   return { communityId, status, version };
 }
 
+function parseCommunityVerificationEvent(event: unknown): CommunityIdentityVerificationEvent | null {
+  const payload = extractPayload(event);
+  if (!payload) return null;
+
+  const communityId = payload.community_id;
+  const status = payload.status;
+  const version = payload.version;
+  if (
+    typeof communityId !== 'string'
+    || (status !== 'verified' && status !== 'unverified')
+    || typeof version !== 'number'
+    || !Number.isSafeInteger(version)
+  ) {
+    return null;
+  }
+  return { communityId, status, version };
+}
+
 export function subscribeToUserInbox(userId: string) {
   let disposed = false;
   let channel: RealtimeChannel | null = null;
@@ -163,6 +183,12 @@ export function subscribeToUserInbox(userId: string) {
         .on('broadcast', { event: 'community_membership_changed' }, (event: unknown) => {
           const membershipEvent = parseCommunityMembershipEvent(event);
           if (membershipEvent && !disposed) emitCommunityMembershipEvent(membershipEvent);
+        })
+        .on('broadcast', { event: 'community_identity_verification_changed' }, (event: unknown) => {
+          const verificationEvent = parseCommunityVerificationEvent(event);
+          if (verificationEvent && !disposed) {
+            emitCommunityIdentityVerificationEvent(verificationEvent);
+          }
         })
         .on('broadcast', { event: 'inbox_message_changed' }, (event: unknown) => {
           const payload = extractPayload(event);

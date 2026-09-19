@@ -1,8 +1,8 @@
 # PulseChat Project State
 
 ## Current phase
-Phase 29.4 — administrator membership-request approval/rejection (source
-complete; live Supabase verification and two-account Android evidence pending).
+Phase 29.5 — community-confirmed resident/unit identity (source complete; live
+Supabase verification and two-account Android evidence pending).
 Phase 27.12 remains the completed calling baseline, while Phase 22–26 owner
 release gates remain independently required.
 
@@ -42,8 +42,12 @@ release gates remain independently required.
 - Phase 29.2 authenticated community creation and approved-member profile
 - Phase 29.3 digest-only join codes and pending resident membership requests
 - Phase 29.4 private administrator review and version-checked approval/rejection
+- Phase 29.5 non-self administrator verification of approved resident unit claims
 
 ## Acceptance status
+- Phase 29.5 source implementation and automated QA are complete. Live
+  migration verification and two-account Android verify/remove/self-blocking
+  evidence remain owner-side acceptance requirements.
 - Phase 29.4 source implementation and automated QA are complete. Live
   migration verification and two-account Android approval/rejection evidence
   remain owner-side acceptance requirements.

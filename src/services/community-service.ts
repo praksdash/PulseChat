@@ -4,8 +4,11 @@ import type {
   CommunityMembershipRequestResult,
   CommunityMembershipDecision,
   CommunityMembershipDecisionResult,
+  CommunityMemberVerification,
+  CommunityMemberVerificationResult,
   CommunityProfile,
   CreateCommunityInput,
+  MyCommunityIdentity,
   PendingCommunityMembershipRequest,
   RequestCommunityMembershipInput,
 } from '@/types/community';
@@ -182,6 +185,70 @@ export async function decideCommunityMembershipRequest(input: {
   }
   if (result.result_code === 'stale') {
     throw new Error('This request changed since it was loaded. Refresh the list before deciding.');
+  }
+  return result;
+}
+
+export async function getMyCommunityIdentity(
+  communityId: string,
+): Promise<MyCommunityIdentity | null> {
+  if (!communityId) return null;
+  const { data, error } = await supabase.rpc('get_my_community_identity', {
+    target_community_id: communityId,
+  });
+  if (error) throw new Error(error.message);
+  return data?.[0] ?? null;
+}
+
+export async function listCommunityMemberVerifications(
+  communityId: string,
+  limit = 50,
+): Promise<CommunityMemberVerification[]> {
+  const { data, error } = await supabase.rpc('list_community_member_verifications', {
+    target_community_id: communityId,
+    result_limit: limit,
+  });
+  if (error) {
+    if (error.message.toLowerCase().includes('administrator access')) {
+      throw new Error('Only a community owner or administrator can review resident verification.');
+    }
+    throw new Error(error.message);
+  }
+  return data ?? [];
+}
+
+export async function setCommunityMemberVerification(input: {
+  communityId: string;
+  userId: string;
+  expectedVersion: number;
+  verified: boolean;
+}): Promise<CommunityMemberVerificationResult> {
+  const { data, error } = await supabase.rpc('set_community_member_verification', {
+    target_community_id: input.communityId,
+    target_user_id: input.userId,
+    expected_verification_version: input.expectedVersion,
+    verified: input.verified,
+  });
+  if (error) {
+    const normalized = error.message.toLowerCase();
+    if (normalized.includes('cannot verify their own')) {
+      throw new Error('Administrators cannot verify their own resident claim.');
+    }
+    if (normalized.includes('administrator access')) {
+      throw new Error('Only a community owner or administrator can change resident verification.');
+    }
+    if (normalized.includes('too many requests')) {
+      throw new Error('Too many verification changes. Please wait and try again.');
+    }
+    throw new Error(error.message);
+  }
+
+  const result = data?.[0];
+  if (!result || result.result_code === 'unavailable') {
+    throw new Error('This resident claim is no longer available for verification.');
+  }
+  if (result.result_code === 'stale') {
+    throw new Error('This verification changed since it was loaded. Refresh before deciding.');
   }
   return result;
 }

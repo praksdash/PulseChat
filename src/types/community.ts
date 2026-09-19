@@ -32,3 +32,12 @@ export type CommunityMembershipDecision = 'approve' | 'reject';
 
 export type CommunityMembershipDecisionResult =
   Database['public']['Functions']['decide_community_membership_request']['Returns'][number];
+
+export type MyCommunityIdentity =
+  Database['public']['Functions']['get_my_community_identity']['Returns'][number];
+
+export type CommunityMemberVerification =
+  Database['public']['Functions']['list_community_member_verifications']['Returns'][number];
+
+export type CommunityMemberVerificationResult =
+  Database['public']['Functions']['set_community_member_verification']['Returns'][number];

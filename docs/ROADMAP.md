@@ -42,16 +42,17 @@ implementation micro-phase. See `docs/PHASE28_4_FEATURE_GAP_PRIORITY.md`.
 ## Current milestone
 
 Phase 29.1 established the community and membership-state isolation boundary.
-Phase 29.2 added authenticated community creation, the atomic approved owner
-membership, and approved-member list/profile screens. Phase 29.3 added
-administrator-rotated digest-only join codes, pending resident requests, and
-the requester's own status view. Phase 29.4 adds only a private administrator
-queue plus version-checked approve/reject decisions.
+Phase 29.2 added authenticated community creation and approved-member profiles.
+Phase 29.3 added digest-only join codes and pending resident requests. Phase
+29.4 added private administrator approval/rejection. Phase 29.5 adds only
+community-confirmed building/unit verification for approved residents, with
+non-self, version-safe administrator decisions and the resident's own badge.
 
-See `docs/PHASE29_4_ACCEPTANCE.md`. Phase 29.5 must not begin until the Phase
-29.4 migration is applied, its live verification returns all true, approval
-and rejection are tested across Android accounts, and the owner approves the
-result. Verified unit identity and community communication remain deferred.
+See `docs/PHASE29_5_ACCEPTANCE.md`. Phase 30.1 must not begin until the Phase
+29.5 migration is applied, live verification returns all true, verification
+and removal are tested across Android accounts, and the owner approves the
+result. Government-ID upload, ordinary-member directories and wider community
+communication remain absent.
 
 ## Approved implementation sequence after Phase 28.4
 

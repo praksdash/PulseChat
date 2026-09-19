@@ -125,6 +125,19 @@ export async function applyCommunityMembershipApprovalMigration(database) {
   await database.exec(migration);
 }
 
+export async function applyCommunityResidentVerificationMigration(database) {
+  await applyCommunityMembershipApprovalMigration(database);
+  await database.exec('reset role');
+  const migration = await fs.readFile(
+    new URL(
+      '../../supabase/migrations/202609190033_phase29_5_resident_verification.sql',
+      import.meta.url,
+    ),
+    'utf8',
+  );
+  await database.exec(migration);
+}
+
 export async function asCommunityUser(database, userId, role = 'authenticated') {
   await database.exec('reset role');
   await database.query("select set_config('request.jwt.claim.sub', $1, false)", [userId ?? '']);

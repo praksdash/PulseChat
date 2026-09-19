@@ -1241,6 +1241,47 @@ export type Database = {
           result_code: 'decided' | 'stale' | 'unavailable';
         }>;
       };
+      get_my_community_identity: {
+        Args: { target_community_id: string };
+        Returns: Array<{
+          building_label: string;
+          unit_label: string;
+          resident_relationship: 'owner' | 'tenant' | 'family_member' | 'other' | null;
+          is_verified: boolean;
+          verified_at: string | null;
+        }>;
+      };
+      list_community_member_verifications: {
+        Args: { target_community_id: string; result_limit?: number };
+        Returns: Array<{
+          member_user_id: string;
+          display_name: string;
+          username: string | null;
+          avatar_path: string | null;
+          membership_role: 'member' | 'admin' | 'owner';
+          building_label: string;
+          unit_label: string;
+          resident_relationship: 'owner' | 'tenant' | 'family_member' | 'other' | null;
+          is_verified: boolean;
+          verified_at: string | null;
+          verification_version: number;
+          is_self: boolean;
+        }>;
+      };
+      set_community_member_verification: {
+        Args: {
+          target_community_id: string;
+          target_user_id: string;
+          expected_verification_version: number;
+          verified: boolean;
+        };
+        Returns: Array<{
+          member_user_id: string;
+          is_verified: boolean | null;
+          verification_version: number | null;
+          result_code: 'updated' | 'unchanged' | 'stale' | 'unavailable';
+        }>;
+      };
       list_group_members: {
         Args: { target_conversation_id: string };
         Returns: Array<{

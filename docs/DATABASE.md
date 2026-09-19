@@ -318,3 +318,25 @@ source of truth when Realtime is unavailable.
 
 Migration: `supabase/migrations/202609190032_phase29_4_membership_approval.sql`  
 Verification: `supabase/phase29_4_verify.sql`
+
+## Phase 29.5 community-confirmed resident/unit identity
+
+`public.community_member_verifications` stores only community/user identity,
+`unverified` or `verified` state, administrator/time attribution, timestamps
+and a monotonic version. It references the existing private membership claim
+and has RLS enabled with no direct authenticated table privileges. It contains
+no phone, login email, government ID, document, full address, note or reason.
+
+`get_my_community_identity(community_id)` returns only the authenticated
+approved member's own building/unit claim and verification state.
+`list_community_member_verifications(community_id, limit)` is a bounded private
+administrator projection. `set_community_member_verification(...)` rejects
+self-verification, locks/version-checks the row, rate-limits the actor and
+requires the target to remain approved.
+
+When approved membership ends, a trigger resets active verification. A change
+also sends a best-effort private metadata-only refresh event to the affected
+member; durable database state remains authoritative.
+
+Migration: `supabase/migrations/202609190033_phase29_5_resident_verification.sql`  
+Verification: `supabase/phase29_5_verify.sql`

@@ -1,5 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -12,10 +12,15 @@ import {
   EmptyState,
   SurfaceCard,
 } from '@/components/ui';
-import { getMyCommunityProfile, rotateCommunityJoinCode } from '@/services/community-service';
+import {
+  getMyCommunityIdentity,
+  getMyCommunityProfile,
+  rotateCommunityJoinCode,
+} from '@/services/community-service';
+import { subscribeToCommunityIdentityVerificationEvents } from '@/services/community-membership-events';
 import { getAuthenticatedRequestError } from '@/services/network-error-service';
 import { useAppTheme } from '@/theme';
-import type { CommunityProfile } from '@/types/community';
+import type { CommunityProfile, MyCommunityIdentity, ResidentRelationship } from '@/types/community';
 
 function roleLabel(role: CommunityProfile['my_role']) {
   if (role === 'owner') return 'Community owner';
@@ -23,10 +28,19 @@ function roleLabel(role: CommunityProfile['my_role']) {
   return 'Approved member';
 }
 
+function relationshipLabel(relationship: ResidentRelationship | null) {
+  if (relationship === 'owner') return 'Owner';
+  if (relationship === 'tenant') return 'Tenant';
+  if (relationship === 'family_member') return 'Family member';
+  if (relationship === 'other') return 'Other';
+  return 'Not supplied';
+}
+
 export default function CommunityProfileScreen() {
   const theme = useAppTheme();
   const { communityId } = useLocalSearchParams<{ communityId?: string }>();
   const [community, setCommunity] = useState<CommunityProfile | null>(null);
+  const [myIdentity, setMyIdentity] = useState<MyCommunityIdentity | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [joinCode, setJoinCode] = useState<string | null>(null);
@@ -43,15 +57,20 @@ export default function CommunityProfileScreen() {
     setIsLoading(true);
     setError(null);
     try {
-      const profile = await getMyCommunityProfile(communityId);
+      const [profile, identity] = await Promise.all([
+        getMyCommunityProfile(communityId),
+        getMyCommunityIdentity(communityId),
+      ]);
       if (!profile) setError('This community is unavailable or you are not an approved member.');
       setCommunity(profile);
+      setMyIdentity(identity);
     } catch (loadError) {
       setError(getAuthenticatedRequestError(
         loadError,
         'Unable to load this community right now.',
       ));
       setCommunity(null);
+      setMyIdentity(null);
     } finally {
       setIsLoading(false);
     }
@@ -60,6 +79,15 @@ export default function CommunityProfileScreen() {
   useFocusEffect(useCallback(() => {
     void loadProfile();
   }, [loadProfile]));
+
+  useEffect(() => subscribeToCommunityIdentityVerificationEvents((event) => {
+    if (event.communityId !== communityId) return;
+    void getMyCommunityIdentity(event.communityId)
+      .then(setMyIdentity)
+      .catch((identityError) => {
+        console.warn('Unable to refresh community identity verification:', identityError);
+      });
+  }), [communityId]);
 
   const generateJoinCode = async () => {
     if (!communityId || isGeneratingCode) return;
@@ -169,6 +197,34 @@ export default function CommunityProfileScreen() {
             </View>
           </SurfaceCard>
 
+          {myIdentity ? (
+            <SurfaceCard style={styles.identityStatusCard}>
+              <View style={styles.detailRow}>
+                <View style={[
+                  styles.codeIcon,
+                  { backgroundColor: myIdentity.is_verified ? theme.colors.primarySoft : theme.colors.surfaceMuted },
+                ]}>
+                  <AppIcon
+                    name={{ ios: 'checkmark.shield.fill', android: 'verified_user', web: 'verified_user' }}
+                    size={23}
+                    color={myIdentity.is_verified ? theme.colors.primary : theme.colors.textSecondary}
+                  />
+                </View>
+                <View style={styles.detailCopy}>
+                  <AppText variant="bodyStrong">
+                    {myIdentity.is_verified ? 'Community-verified resident' : 'Unit identity not verified'}
+                  </AppText>
+                  <AppText variant="caption" tone="secondary">
+                    {myIdentity.building_label} · {myIdentity.unit_label} · {relationshipLabel(myIdentity.resident_relationship)}
+                  </AppText>
+                  <AppText variant="micro" tone="tertiary">
+                    This badge confirms only that this community checked your submitted unit claim.
+                  </AppText>
+                </View>
+              </View>
+            </SurfaceCard>
+          ) : null}
+
           {community.my_role === 'owner' || community.my_role === 'admin' ? (
             <SurfaceCard style={styles.adminCard}>
               <View style={styles.detailRow}>
@@ -190,6 +246,34 @@ export default function CommunityProfileScreen() {
                 label="Review membership requests"
                 onPress={() => router.push({
                   pathname: '/communities/[communityId]/requests',
+                  params: { communityId: community.community_id },
+                })}
+              />
+            </SurfaceCard>
+          ) : null}
+
+          {community.my_role === 'owner' || community.my_role === 'admin' ? (
+            <SurfaceCard style={styles.adminCard}>
+              <View style={styles.detailRow}>
+                <View style={[styles.codeIcon, { backgroundColor: theme.colors.primarySoft }]}>
+                  <AppIcon
+                    name={{ ios: 'checkmark.seal.fill', android: 'verified', web: 'verified' }}
+                    size={23}
+                    color={theme.colors.primary}
+                  />
+                </View>
+                <View style={styles.detailCopy}>
+                  <AppText variant="bodyStrong">Resident verification</AppText>
+                  <AppText variant="caption" tone="secondary">
+                    Confirm approved member building and unit claims after an offline society-record check.
+                  </AppText>
+                </View>
+              </View>
+              <AppButton
+                label="Review resident verification"
+                variant="secondary"
+                onPress={() => router.push({
+                  pathname: '/communities/[communityId]/verification',
                   params: { communityId: community.community_id },
                 })}
               />
@@ -301,6 +385,7 @@ const styles = StyleSheet.create({
   inlineRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   roleBadge: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   detailsCard: { padding: 16, gap: 14 },
+  identityStatusCard: { padding: 16, gap: 14 },
   adminCard: { padding: 16, gap: 14 },
   codeCard: { padding: 16, gap: 14 },
   codeIcon: {
