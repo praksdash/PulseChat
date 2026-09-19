@@ -340,3 +340,19 @@ member; durable database state remains authoritative.
 
 Migration: `supabase/migrations/202609190033_phase29_5_resident_verification.sql`  
 Verification: `supabase/phase29_5_verify.sql`
+
+## Phase 29.6 first-contact direct-message requests
+
+`public.direct_message_requests` stores one private lifecycle row for every
+direct conversation. Existing direct chats are backfilled `accepted`; a newly
+created direct chat starts `pending` with its authenticated requester and
+recipient. Direct table privileges remain revoked.
+
+While pending, a serialized insert guard permits only the requester to send up
+to five text introductions of at most 200 characters. Media, replies, message
+actions, typing, presence and calls require `accepted`. The recipient alone can
+accept, decline, or block using a locked, version-checked and rate-limited RPC.
+Decline does not create a user block; Block reuses `public.blocked_users`.
+
+Migration: `supabase/migrations/202609190034_phase29_6_direct_message_requests.sql`  
+Verification: `supabase/phase29_6_verify.sql`

@@ -7,6 +7,7 @@ import {
 
 import type { ConversationListItem, ConversationSummary } from '@/types/conversation';
 import type { MessagePageRow } from '@/types/message';
+import type { DirectMessageRequestState } from '@/types/direct-message-request';
 
 const CACHE_PREFIX = 'pulsechat.cache.v1';
 const MAX_CACHED_CONVERSATIONS = 60;
@@ -30,6 +31,10 @@ function messageListKey(userId: string, conversationId: string) {
 
 function conversationSummaryKey(userId: string, conversationId: string) {
   return `${CACHE_PREFIX}:summary:${userId}:${conversationId}`;
+}
+
+function directMessageRequestKey(userId: string, conversationId: string) {
+  return `${CACHE_PREFIX}:direct-request:${userId}:${conversationId}`;
 }
 
 async function readEnvelope<T>(key: string): Promise<CacheEnvelope<T> | null> {
@@ -102,6 +107,20 @@ export async function loadCachedConversationSummary(userId: string, conversation
   return readEnvelope<ConversationSummary>(conversationSummaryKey(userId, conversationId));
 }
 
+export async function cacheDirectMessageRequestState(
+  userId: string,
+  conversationId: string,
+  state: DirectMessageRequestState,
+) {
+  if (!userId || !conversationId) return;
+  await writeEnvelope(directMessageRequestKey(userId, conversationId), state);
+}
+
+export async function loadCachedDirectMessageRequestState(userId: string, conversationId: string) {
+  if (!userId || !conversationId) return null;
+  return readEnvelope<DirectMessageRequestState>(directMessageRequestKey(userId, conversationId));
+}
+
 export async function cacheConversationMessages(
   userId: string,
   conversationId: string,
@@ -129,6 +148,7 @@ export async function clearUserOfflineCache(userId: string) {
       key === conversationListKey(userId)
       || key.startsWith(`${CACHE_PREFIX}:messages:${userId}:`)
       || key.startsWith(`${CACHE_PREFIX}:summary:${userId}:`)
+      || key.startsWith(`${CACHE_PREFIX}:direct-request:${userId}:`)
     );
 
     const pendingWrites = [...writeQueueByKey.entries()]

@@ -11,6 +11,8 @@ type MessageActionsModalProps = {
   canEdit: boolean;
   canDelete: boolean;
   canReport: boolean;
+  canReply?: boolean;
+  canReact?: boolean;
   onClose: () => void;
   onReply: () => void;
   onEdit: () => void;
@@ -24,6 +26,8 @@ export function MessageActionsModal({
   canEdit,
   canDelete,
   canReport,
+  canReply = true,
+  canReact = true,
   onClose,
   onReply,
   onEdit,
@@ -63,7 +67,7 @@ export function MessageActionsModal({
         <View
           accessibilityViewIsModal
           style={[styles.sheet, { backgroundColor: theme.colors.surfaceRaised, borderColor: theme.colors.border }]}> 
-          <View style={styles.reactions}>
+          {canReact ? <View style={styles.reactions}>
             {SUPPORTED_REACTIONS.map((emoji) => (
               <Pressable
                 key={emoji}
@@ -77,10 +81,10 @@ export function MessageActionsModal({
                 <AppText style={styles.emoji}>{emoji}</AppText>
               </Pressable>
             ))}
-          </View>
+          </View> : null}
 
-          <View style={[styles.divider, { backgroundColor: theme.colors.divider }]} />
-          {action('Reply', { ios: 'arrowshape.turn.up.left', android: 'reply', web: 'reply' }, onReply)}
+          {canReact ? <View style={[styles.divider, { backgroundColor: theme.colors.divider }]} /> : null}
+          {canReply ? action('Reply', { ios: 'arrowshape.turn.up.left', android: 'reply', web: 'reply' }, onReply) : null}
           {canEdit ? action('Edit', { ios: 'pencil', android: 'edit', web: 'edit' }, onEdit) : null}
           {canDelete ? action('Delete for everyone', { ios: 'trash', android: 'delete', web: 'delete' }, onDelete, true) : null}
           {canReport ? action('Report message', { ios: 'exclamationmark.bubble', android: 'report', web: 'report' }, onReport, true) : null}

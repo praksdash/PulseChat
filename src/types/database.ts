@@ -815,6 +815,30 @@ export type Database = {
         Args: { target_user_id: string };
         Returns: string;
       };
+      get_my_direct_message_request_state: {
+        Args: { target_conversation_id: string };
+        Returns: Array<{
+          status: 'pending' | 'accepted' | 'declined' | 'blocked';
+          is_requester: boolean;
+          intro_message_count: number;
+          intro_message_limit: number;
+          remaining_intro_messages: number;
+          version: number;
+        }>;
+      };
+      decide_direct_message_request: {
+        Args: {
+          target_conversation_id: string;
+          expected_request_version: number;
+          target_decision: 'accept' | 'decline' | 'block';
+        };
+        Returns: Array<{
+          result_code: 'updated' | 'stale' | 'unavailable';
+          status: 'pending' | 'accepted' | 'declined' | 'blocked';
+          intro_message_count: number;
+          version: number;
+        }>;
+      };
       list_my_conversations: {
         Args: { result_limit?: number };
         Returns: Array<{

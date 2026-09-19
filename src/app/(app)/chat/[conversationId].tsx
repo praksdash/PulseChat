@@ -42,10 +42,21 @@ import { getConversationSummary } from '@/services/conversation-service';
 import { requestCallPermissions, isCallMediaRuntimeSupported } from '@/services/call-media-runtime';
 import { startOutgoingVideoCall, startOutgoingVoiceCall } from '@/services/call-service';
 import { subscribeToGroupMembershipEvents } from '@/services/group-membership-events';
+import { subscribeToDirectMessageRequestEvents } from '@/services/direct-message-request-events';
+import {
+  decideDirectMessageRequest,
+  DIRECT_INTRO_MESSAGE_MAX_LENGTH,
+  getMyDirectMessageRequestState,
+} from '@/services/direct-message-request-service';
 import { getGroupAvatarPublicUrl } from '@/services/group-service';
 import { chooseChatImageFromLibrary, takeChatPhoto } from '@/services/media-service';
 import { MAX_TEXT_MESSAGE_LENGTH } from '@/services/message-service';
-import { cacheConversationSummary, loadCachedConversationSummary } from '@/services/offline-cache-service';
+import {
+  cacheConversationSummary,
+  cacheDirectMessageRequestState,
+  loadCachedConversationSummary,
+  loadCachedDirectMessageRequestState,
+} from '@/services/offline-cache-service';
 import { setActivePushConversation } from '@/services/push-notification-service';
 import { getMyConversationNotificationState, setMyConversationMuted } from '@/services/settings-service';
 import { getAvatarPublicUrl } from '@/services/profile-service';
@@ -54,6 +65,10 @@ import { useAppTheme } from '@/theme';
 import type { ConversationSummary } from '@/types/conversation';
 import type { ChatMessage, ReplyPreview, SupportedReaction } from '@/types/message';
 import type { ReportReason, UserRelationshipState } from '@/types/privacy';
+import type {
+  DirectMessageRequestDecision,
+  DirectMessageRequestState,
+} from '@/types/direct-message-request';
 
 const messageTimeFormatter = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
 const lastSeenTimeFormatter = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
@@ -128,6 +143,9 @@ export default function ConversationScreen() {
   const [selectedMessage, setSelectedMessage] = useState<ChatMessage | null>(null);
   const [reportTarget, setReportTarget] = useState<ChatMessage | null>(null);
   const [relationship, setRelationship] = useState<UserRelationshipState | null>(null);
+  const [directRequest, setDirectRequest] = useState<DirectMessageRequestState | null>(null);
+  const [isDecidingRequest, setIsDecidingRequest] = useState(false);
+  const [requestError, setRequestError] = useState<string | null>(null);
   const [replyTarget, setReplyTarget] = useState<ChatMessage | null>(null);
   const [editingMessage, setEditingMessage] = useState<ChatMessage | null>(null);
   const [isDeletingMessage, setIsDeletingMessage] = useState(false);
@@ -170,9 +188,17 @@ export default function ConversationScreen() {
   } = useConversationMessages(conversationId, userId);
 
   const isDirectConversation = summary?.kind === 'direct';
-  const directMessagingAvailable = !isDirectConversation
-    || relationship?.messaging_available === true
-    || (!isOnline && relationship === null);
+  const isAcceptedDirectContact = !isDirectConversation
+    || directRequest?.status === 'accepted'
+    || relationship?.messaging_available === true;
+  const canSendIntroduction = Boolean(
+    isDirectConversation
+    && directRequest?.status === 'pending'
+    && directRequest.is_requester
+    && directRequest.remaining_intro_messages > 0,
+  );
+  const directMessagingAvailable = isAcceptedDirectContact || canSendIntroduction;
+  const canUseMessageActions = !isDirectConversation || isAcceptedDirectContact;
   const canObservePeerActivity = Boolean(isDirectConversation && relationship?.can_view_activity);
   const peerPresence = usePeerPresence(
     isDirectConversation ? summary?.peer_user_id : undefined,
@@ -181,7 +207,7 @@ export default function ConversationScreen() {
   const { peerTyping, updateTyping, stopTyping } = useTypingIndicator({
     conversationId,
     currentUserId: userId,
-    enabled: Boolean(isOnline && isDirectConversation && relationship?.messaging_available),
+    enabled: Boolean(isOnline && isDirectConversation && isAcceptedDirectContact),
   });
 
   const loadSummary = useCallback(async () => {
@@ -200,11 +226,17 @@ export default function ConversationScreen() {
     setSummaryError(null);
 
     if (!isOnline) {
-      const cached = userId ? await loadCachedConversationSummary(userId, conversationId) : null;
+      const [cached, cachedRequest] = userId
+        ? await Promise.all([
+            loadCachedConversationSummary(userId, conversationId),
+            loadCachedDirectMessageRequestState(userId, conversationId),
+          ])
+        : [null, null];
       if (!isLatestRequest()) return;
       if (cached?.data) {
         setSummary(cached.data);
         setRelationship(null);
+        setDirectRequest(cachedRequest?.data ?? null);
         setSummaryError(null);
       } else {
         setSummaryError('You are offline and this conversation has not been saved on this device yet.');
@@ -224,23 +256,42 @@ export default function ConversationScreen() {
         if (userId) void cacheConversationSummary(userId, conversationId, data);
         if (data.kind === 'direct' && data.peer_user_id) {
           try {
-            const nextRelationship = await getUserRelationshipState(data.peer_user_id);
-            if (isLatestRequest()) setRelationship(nextRelationship);
+            const [nextRelationship, nextRequest] = await Promise.all([
+              getUserRelationshipState(data.peer_user_id),
+              getMyDirectMessageRequestState(conversationId),
+            ]);
+            if (isLatestRequest()) {
+              setRelationship(nextRelationship);
+              setDirectRequest(nextRequest);
+              if (userId && nextRequest) {
+                void cacheDirectMessageRequestState(userId, conversationId, nextRequest);
+              }
+            }
           } catch (relationshipError) {
             console.warn('Unable to load direct privacy state:', relationshipError);
-            if (isLatestRequest()) setRelationship(null);
+            if (isLatestRequest()) {
+              setRelationship(null);
+              setDirectRequest(null);
+            }
           }
         } else {
           setRelationship(null);
+          setDirectRequest(null);
         }
       }
     } catch (error) {
       console.warn('Unable to load conversation:', error);
-      const cached = userId ? await loadCachedConversationSummary(userId, conversationId) : null;
+      const [cached, cachedRequest] = userId
+        ? await Promise.all([
+            loadCachedConversationSummary(userId, conversationId),
+            loadCachedDirectMessageRequestState(userId, conversationId),
+          ])
+        : [null, null];
       if (!isLatestRequest()) return;
       if (cached?.data) {
         setSummary(cached.data);
         setRelationship(null);
+        setDirectRequest(cachedRequest?.data ?? null);
         setSummaryError(null);
       } else {
         setSummaryError('Unable to load this conversation right now.');
@@ -296,6 +347,11 @@ export default function ConversationScreen() {
     void loadSummary();
   }), [conversationId, loadSummary]);
 
+  useEffect(() => subscribeToDirectMessageRequestEvents((event) => {
+    if (event.conversationId !== conversationId) return;
+    void loadSummary();
+  }), [conversationId, loadSummary]);
+
   useEffect(() => {
     setFocusedMessageId(requestedFocusMessageId ?? null);
   }, [requestedFocusMessageId]);
@@ -336,6 +392,8 @@ export default function ConversationScreen() {
   const normalizedDraft = draft.trim();
   const originalEditBody = editingMessage?.body?.trim() ?? '';
   const canSaveEdit = Boolean(
+    canUseMessageActions
+    &&
     editingMessage
     && user?.id
     && normalizedDraft !== originalEditBody
@@ -343,14 +401,23 @@ export default function ConversationScreen() {
   );
   const canSend = editingMessage
     ? canSaveEdit
-    : Boolean(summary && user?.id && directMessagingAvailable && normalizedDraft.length > 0);
-  const canAttach = Boolean(summary && user?.id && directMessagingAvailable && !editingMessage);
+    : Boolean(
+      summary
+      && user?.id
+      && directMessagingAvailable
+      && normalizedDraft.length > 0
+      && (!canSendIntroduction || normalizedDraft.length <= DIRECT_INTRO_MESSAGE_MAX_LENGTH),
+    );
+  const canAttach = Boolean(summary && user?.id && isAcceptedDirectContact && !editingMessage);
 
   const headerSubtitle = useMemo(() => {
     if (!isOnline) return 'Offline · messages will queue';
     if (realtimeState !== 'connected') return 'Reconnecting…';
     if (isDirectConversation && !relationship) return 'Checking privacy…';
     if (isDirectConversation && relationship?.blocked_by_me) return 'Blocked';
+    if (directRequest?.status === 'pending') return directRequest.is_requester ? 'Request pending' : 'New message request';
+    if (directRequest?.status === 'declined') return 'Request declined';
+    if (directRequest?.status === 'blocked') return 'Blocked';
     if (isDirectConversation && relationship?.messaging_available === false) return 'Messaging unavailable';
     if (isDirectConversation && !relationship?.can_view_activity) return 'Activity hidden';
     if (isDirectConversation && peerTyping) return 'typing…';
@@ -367,6 +434,7 @@ export default function ConversationScreen() {
     peerTyping,
     realtimeState,
     relationship,
+    directRequest,
     summary?.kind,
     summary?.member_count,
     summary?.username,
@@ -395,7 +463,55 @@ export default function ConversationScreen() {
     if (accepted) {
       setDraft('');
       setReplyTarget(null);
+      if (canSendIntroduction) {
+        setDirectRequest((current) => current ? {
+          ...current,
+          intro_message_count: Math.min(current.intro_message_count + 1, current.intro_message_limit),
+          remaining_intro_messages: Math.max(current.remaining_intro_messages - 1, 0),
+        } : current);
+      }
     }
+  };
+
+  const applyRequestDecision = async (decision: DirectMessageRequestDecision) => {
+    if (!conversationId || !directRequest || isDecidingRequest || !isOnline) return;
+    setIsDecidingRequest(true);
+    setRequestError(null);
+    try {
+      const result = await decideDirectMessageRequest({
+        conversationId,
+        expectedVersion: directRequest.version,
+        decision,
+      });
+      if (result.result_code === 'stale') {
+        setRequestError('This request changed on another device. Its latest state is shown.');
+      }
+      await loadSummary();
+    } catch (error) {
+      setRequestError(getErrorMessage(error));
+    } finally {
+      setIsDecidingRequest(false);
+    }
+  };
+
+  const confirmRequestDecision = (decision: 'decline' | 'block') => {
+    const title = decision === 'block' ? `Block ${name}?` : 'Decline message request?';
+    const message = decision === 'block'
+      ? 'They will not be able to message or call you. You can unblock them later in Privacy & security.'
+      : 'This closes the request without blocking the person.';
+    if (Platform.OS === 'web') {
+      const browserConfirm = (globalThis as typeof globalThis & { confirm?: (value?: string) => boolean }).confirm;
+      if (browserConfirm?.(`${title}\n\n${message}`)) void applyRequestDecision(decision);
+      return;
+    }
+    Alert.alert(title, message, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: decision === 'block' ? 'Block' : 'Decline',
+        style: 'destructive',
+        onPress: () => void applyRequestDecision(decision),
+      },
+    ]);
   };
 
   const choosePhoto = async () => {
@@ -431,14 +547,14 @@ export default function ConversationScreen() {
   }, [clearActionError]);
 
   const startReply = () => {
-    if (!selectedMessage) return;
+    if (!selectedMessage || !canUseMessageActions) return;
     setReplyTarget(selectedMessage);
     setEditingMessage(null);
     setSelectedMessage(null);
   };
 
   const startEdit = () => {
-    if (!selectedMessage || selectedMessage.sender_id !== user?.id) return;
+    if (!selectedMessage || !canUseMessageActions || selectedMessage.sender_id !== user?.id) return;
     if (selectedMessage.message_type !== 'text' && selectedMessage.message_type !== 'image') return;
     setEditingMessage(selectedMessage);
     setReplyTarget(null);
@@ -468,7 +584,7 @@ export default function ConversationScreen() {
   const confirmDelete = () => {
     const target = selectedMessage;
     setSelectedMessage(null);
-    if (!target || target.sender_id !== user?.id || isDeletingMessage) return;
+    if (!target || !canUseMessageActions || target.sender_id !== user?.id || isDeletingMessage) return;
 
     const title = 'Delete message?';
     const message = 'This message will be removed for everyone in this conversation.';
@@ -490,7 +606,7 @@ export default function ConversationScreen() {
   const reactFromActions = (emoji: SupportedReaction) => {
     const target = selectedMessage;
     setSelectedMessage(null);
-    if (target) void toggleReaction(target.id, emoji);
+    if (target && canUseMessageActions) void toggleReaction(target.id, emoji);
   };
 
   const reportFromActions = () => {
@@ -576,7 +692,7 @@ export default function ConversationScreen() {
             replyText={repliedToText}
             reactions={item.reactions}
             myReaction={item.myReaction}
-            onReactionPress={(emoji) => void toggleReaction(item.id, emoji)}
+            onReactionPress={canUseMessageActions ? (emoji) => void toggleReaction(item.id, emoji) : undefined}
             onLongPress={() => openMessageActions(item)}
             onOpen={mediaUri ? () => setViewer({ uri: mediaUri, caption: item.body }) : undefined}
             onRetry={item.localState === 'failed' ? () => retryMessage(item.client_message_id) : undefined}
@@ -601,7 +717,7 @@ export default function ConversationScreen() {
         replyText={repliedToText}
         reactions={item.reactions}
         myReaction={item.myReaction}
-        onReactionPress={(emoji) => void toggleReaction(item.id, emoji)}
+        onReactionPress={canUseMessageActions ? (emoji) => void toggleReaction(item.id, emoji) : undefined}
         onLongPress={() => openMessageActions(item)}
         onRetry={item.localState === 'failed' ? () => retryMessage(item.client_message_id) : undefined}
       />
@@ -620,6 +736,7 @@ export default function ConversationScreen() {
     theme.colors.primarySoft,
     toggleReaction,
     userId,
+    canUseMessageActions,
   ]);
 
   const renderMessages = () => {
@@ -653,7 +770,9 @@ export default function ConversationScreen() {
           <EmptyState
             icon={{ ios: 'message', android: 'chat_bubble_outline', web: 'chat_bubble_outline' }}
             title={`Message ${summary?.display_name ?? name}`}
-            description="Send text or a photo. Long-press a delivered message to reply, edit, delete or react."
+            description={canSendIntroduction
+              ? 'Introduce yourself with a short message. Photos, replies and calls unlock after acceptance.'
+              : 'Send text or a photo. Long-press a delivered message to reply, edit, delete or react.'}
           />
         </View>
       );
@@ -940,12 +1059,73 @@ export default function ConversationScreen() {
         </View>
       ) : (
         <KeyboardAvoidingView style={styles.chatBody} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-          {isDirectConversation && relationship?.messaging_available === false ? (
-            <View style={[styles.privacyBanner, { backgroundColor: theme.colors.surfaceMuted, borderBottomColor: theme.colors.border }]}>
+          {isDirectConversation && directRequest?.status === 'pending' ? (
+            <View style={[styles.requestBanner, { backgroundColor: theme.colors.primarySoft, borderBottomColor: theme.colors.border }]}> 
               <View style={styles.privacyBannerCopy}>
-                <AppText variant="captionStrong">{relationship.blocked_by_me ? 'You blocked this user' : 'Direct messaging unavailable'}</AppText>
+                <AppText variant="captionStrong">
+                  {directRequest.is_requester ? 'Message request pending' : 'New message request'}
+                </AppText>
                 <AppText variant="micro" tone="secondary">
-                  {relationship.blocked_by_me ? 'Unblock from the profile to resume direct messages.' : 'You can still read your existing conversation history.'}
+                  {directRequest.is_requester
+                    ? `${directRequest.remaining_intro_messages} of ${directRequest.intro_message_limit} short introductions remaining. Photos and calls unlock after acceptance.`
+                    : 'Accept to reply and unlock normal messaging, photos, activity and calls.'}
+                </AppText>
+              </View>
+              {!directRequest.is_requester ? (
+                <View style={styles.requestActions}>
+                  <AppButton
+                    label="Accept"
+                    fullWidth={false}
+                    loading={isDecidingRequest}
+                    disabled={!isOnline}
+                    onPress={() => void applyRequestDecision('accept')}
+                  />
+                  <AppButton
+                    label="Decline"
+                    variant="secondary"
+                    fullWidth={false}
+                    disabled={isDecidingRequest || !isOnline}
+                    onPress={() => confirmRequestDecision('decline')}
+                  />
+                  <AppButton
+                    label="Block"
+                    variant="danger"
+                    fullWidth={false}
+                    disabled={isDecidingRequest || !isOnline}
+                    onPress={() => confirmRequestDecision('block')}
+                  />
+                </View>
+              ) : null}
+            </View>
+          ) : null}
+          {requestError ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${requestError}. Dismiss`}
+              accessibilityLiveRegion="assertive"
+              onPress={() => setRequestError(null)}
+              style={[styles.inlineError, { backgroundColor: theme.colors.surfaceMuted }]}> 
+              <AppText variant="micro" tone="danger">{requestError}</AppText>
+            </Pressable>
+          ) : null}
+          {isDirectConversation
+          && directRequest?.status !== 'pending'
+          && relationship?.messaging_available === false ? (
+            <View style={[styles.privacyBanner, { backgroundColor: theme.colors.surfaceMuted, borderBottomColor: theme.colors.border }]}> 
+              <View style={styles.privacyBannerCopy}>
+                <AppText variant="captionStrong">
+                  {relationship.blocked_by_me
+                    ? 'You blocked this user'
+                    : directRequest?.status === 'declined'
+                      ? 'Message request declined'
+                      : directRequest?.status === 'blocked'
+                        ? 'Message request blocked'
+                        : 'Direct messaging unavailable'}
+                </AppText>
+                <AppText variant="micro" tone="secondary">
+                  {relationship.blocked_by_me
+                    ? 'Unblock from the profile to manage this contact.'
+                    : 'You can still read the existing introduction history.'}
                 </AppText>
               </View>
               {summary?.peer_user_id ? (
@@ -1033,9 +1213,19 @@ export default function ConversationScreen() {
                   setDraft(value);
                   if (!editingMessage) updateTyping(value);
                 }}
-                maxLength={editingMessage?.message_type === 'image' ? 1000 : MAX_TEXT_MESSAGE_LENGTH}
+                maxLength={editingMessage?.message_type === 'image'
+                  ? 1000
+                  : canSendIntroduction
+                    ? DIRECT_INTRO_MESSAGE_MAX_LENGTH
+                    : MAX_TEXT_MESSAGE_LENGTH}
                 editable={Boolean(editingMessage || directMessagingAvailable)}
-                placeholder={editingMessage ? 'Edit message' : (directMessagingAvailable ? 'Message' : 'Messaging unavailable')}
+                placeholder={editingMessage
+                  ? 'Edit message'
+                  : canSendIntroduction
+                    ? 'Introduce yourself'
+                    : directRequest?.status === 'pending' && !directRequest.is_requester
+                      ? 'Accept to reply'
+                      : (directMessagingAvailable ? 'Message' : 'Messaging unavailable')}
                 placeholderTextColor={theme.colors.textTertiary}
                 style={[styles.input, theme.typography.body, { color: theme.colors.text }]}
                 accessibilityLabel={editingMessage ? 'Edit message' : 'Message'}
@@ -1079,12 +1269,16 @@ export default function ConversationScreen() {
 
       <MessageActionsModal
         visible={Boolean(selectedMessage)}
+        canReply={canUseMessageActions}
+        canReact={canUseMessageActions}
         canEdit={Boolean(
+          canUseMessageActions
+          &&
           selectedMessage
           && selectedMessage.sender_id === user?.id
           && (selectedMessage.message_type === 'text' || selectedMessage.message_type === 'image'),
         )}
-        canDelete={Boolean(selectedMessage && selectedMessage.sender_id === user?.id)}
+        canDelete={Boolean(canUseMessageActions && selectedMessage && selectedMessage.sender_id === user?.id)}
         canReport={Boolean(selectedMessage?.sender_id && selectedMessage.sender_id !== user?.id && !selectedMessage.deleted_at)}
         onClose={() => setSelectedMessage(null)}
         onReply={startReply}
@@ -1139,6 +1333,8 @@ const styles = StyleSheet.create({
   inlineError: { marginHorizontal: 10, marginBottom: 6, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 7 },
   privacyBanner: { minHeight: 58, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 8, gap: 12, borderBottomWidth: StyleSheet.hairlineWidth },
   privacyBannerCopy: { flex: 1, gap: 1 },
+  requestBanner: { paddingHorizontal: 14, paddingVertical: 10, gap: 10, borderBottomWidth: StyleSheet.hairlineWidth },
+  requestActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   searchResultBanner: { minHeight: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 12, borderBottomWidth: StyleSheet.hairlineWidth },
   searchResultCopy: { flex: 1, gap: 1 },
   composerContext: {

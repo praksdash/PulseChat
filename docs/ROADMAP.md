@@ -47,17 +47,20 @@ Phase 29.3 added digest-only join codes and pending resident requests. Phase
 29.4 added private administrator approval/rejection. Phase 29.5 adds only
 community-confirmed building/unit verification for approved residents, with
 non-self, version-safe administrator decisions and the resident's own badge.
+Phase 29.6 adds a cross-cutting first-contact safety gate: new direct contacts
+receive five short introductions before the recipient accepts, declines, or
+blocks; established direct conversations are preserved as accepted.
 
-See `docs/PHASE29_5_ACCEPTANCE.md`. Phase 30.1 must not begin until the Phase
-29.5 migration is applied, live verification returns all true, verification
-and removal are tested across Android accounts, and the owner approves the
-result. Government-ID upload, ordinary-member directories and wider community
-communication remain absent.
+See `docs/PHASE29_6_ACCEPTANCE.md`. Phase 30.1 must not begin until the Phase
+29.6 migration is applied, live verification returns all true, the full
+accept/decline/block flow is tested across Android accounts, and the owner
+approves the result. Government-ID upload, ordinary-member directories and
+wider community communication remain absent.
 
 ## Approved implementation sequence after Phase 28.4
 
-- Phase 29.1–29.5: community model, creation, membership, approval, and
-  verified resident/unit identity;
+- Phase 29.1–29.6: community model, creation, membership, approval, verified
+  resident/unit identity, and first-contact message-request safety;
 - Phase 30.1–30.7: announcements, pinned notices, requests, status, polls,
   events, and emergency alerts;
 - Phase 31.1–31.4: documents, suspension, moderation history, and spam control;
