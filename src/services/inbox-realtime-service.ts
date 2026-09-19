@@ -4,6 +4,10 @@ import { emitConversationActivity } from '@/services/conversation-events';
 import { emitCallSignal, type CallSignalEvent } from '@/services/call-events';
 import { emitInboxMessage, type InboxMessageEvent } from '@/services/inbox-message-events';
 import { emitGroupMembershipEvent } from '@/services/group-membership-events';
+import {
+  emitCommunityMembershipEvent,
+  type CommunityMembershipEvent,
+} from '@/services/community-membership-events';
 import { markAllPendingDelivered, markConversationDelivered } from '@/services/receipt-service';
 import { supabase } from '@/lib/supabase';
 
@@ -87,6 +91,24 @@ function parseCallSignal(
   };
 }
 
+function parseCommunityMembershipEvent(event: unknown): CommunityMembershipEvent | null {
+  const payload = extractPayload(event);
+  if (!payload) return null;
+
+  const communityId = payload.community_id;
+  const status = payload.status;
+  const version = payload.version;
+  if (
+    typeof communityId !== 'string'
+    || (status !== 'approved' && status !== 'rejected')
+    || typeof version !== 'number'
+    || !Number.isSafeInteger(version)
+  ) {
+    return null;
+  }
+  return { communityId, status, version };
+}
+
 export function subscribeToUserInbox(userId: string) {
   let disposed = false;
   let channel: RealtimeChannel | null = null;
@@ -137,6 +159,10 @@ export function subscribeToUserInbox(userId: string) {
           if (typeof conversationId === 'string' && typeof changeType === 'string') {
             emitGroupMembershipEvent({ conversationId, changeType });
           }
+        })
+        .on('broadcast', { event: 'community_membership_changed' }, (event: unknown) => {
+          const membershipEvent = parseCommunityMembershipEvent(event);
+          if (membershipEvent && !disposed) emitCommunityMembershipEvent(membershipEvent);
         })
         .on('broadcast', { event: 'inbox_message_changed' }, (event: unknown) => {
           const payload = extractPayload(event);

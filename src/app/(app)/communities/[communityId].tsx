@@ -170,6 +170,33 @@ export default function CommunityProfileScreen() {
           </SurfaceCard>
 
           {community.my_role === 'owner' || community.my_role === 'admin' ? (
+            <SurfaceCard style={styles.adminCard}>
+              <View style={styles.detailRow}>
+                <View style={[styles.codeIcon, { backgroundColor: theme.colors.primarySoft }]}>
+                  <AppIcon
+                    name={{ ios: 'person.crop.circle.badge.checkmark', android: 'how_to_reg', web: 'how_to_reg' }}
+                    size={23}
+                    color={theme.colors.primary}
+                  />
+                </View>
+                <View style={styles.detailCopy}>
+                  <AppText variant="bodyStrong">Membership requests</AppText>
+                  <AppText variant="caption" tone="secondary">
+                    Review building and unit claims before granting community access.
+                  </AppText>
+                </View>
+              </View>
+              <AppButton
+                label="Review membership requests"
+                onPress={() => router.push({
+                  pathname: '/communities/[communityId]/requests',
+                  params: { communityId: community.community_id },
+                })}
+              />
+            </SurfaceCard>
+          ) : null}
+
+          {community.my_role === 'owner' || community.my_role === 'admin' ? (
             <SurfaceCard style={styles.codeCard}>
               <View style={styles.detailRow}>
                 <View style={[styles.codeIcon, { backgroundColor: theme.colors.primarySoft }]}>
@@ -221,7 +248,7 @@ export default function CommunityProfileScreen() {
             <View style={styles.detailCopy}>
               <AppText variant="bodyStrong">Private by default</AppText>
               <AppText variant="caption" tone="secondary">
-                Requests stay pending until administrator approval is added in Phase 29.4. Phone numbers remain hidden.
+                Administrators see only the minimum resident claim needed for review. Phone numbers and login emails remain hidden.
               </AppText>
             </View>
           </SurfaceCard>
@@ -274,6 +301,7 @@ const styles = StyleSheet.create({
   inlineRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   roleBadge: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   detailsCard: { padding: 16, gap: 14 },
+  adminCard: { padding: 16, gap: 14 },
   codeCard: { padding: 16, gap: 14 },
   codeIcon: {
     width: 44,

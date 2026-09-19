@@ -2,8 +2,11 @@ import { supabase } from '@/lib/supabase';
 import type {
   CommunityMembershipRequest,
   CommunityMembershipRequestResult,
+  CommunityMembershipDecision,
+  CommunityMembershipDecisionResult,
   CommunityProfile,
   CreateCommunityInput,
+  PendingCommunityMembershipRequest,
   RequestCommunityMembershipInput,
 } from '@/types/community';
 
@@ -131,4 +134,54 @@ export async function listMyCommunityRequests(
   });
   if (error) throw new Error(error.message);
   return data ?? [];
+}
+
+export async function listPendingCommunityMembershipRequests(
+  communityId: string,
+  limit = 50,
+): Promise<PendingCommunityMembershipRequest[]> {
+  const { data, error } = await supabase.rpc('list_pending_community_membership_requests', {
+    target_community_id: communityId,
+    result_limit: limit,
+  });
+  if (error) {
+    if (error.message.toLowerCase().includes('administrator access')) {
+      throw new Error('Only a community owner or administrator can review membership requests.');
+    }
+    throw new Error(error.message);
+  }
+  return data ?? [];
+}
+
+export async function decideCommunityMembershipRequest(input: {
+  communityId: string;
+  userId: string;
+  expectedVersion: number;
+  decision: CommunityMembershipDecision;
+}): Promise<CommunityMembershipDecisionResult> {
+  const { data, error } = await supabase.rpc('decide_community_membership_request', {
+    target_community_id: input.communityId,
+    target_user_id: input.userId,
+    expected_membership_version: input.expectedVersion,
+    decision: input.decision,
+  });
+  if (error) {
+    const normalized = error.message.toLowerCase();
+    if (normalized.includes('administrator access')) {
+      throw new Error('Only a community owner or administrator can decide membership requests.');
+    }
+    if (normalized.includes('too many requests')) {
+      throw new Error('Too many membership decisions. Please wait and try again.');
+    }
+    throw new Error(error.message);
+  }
+
+  const result = data?.[0];
+  if (!result || result.result_code === 'unavailable') {
+    throw new Error('This membership request is no longer available.');
+  }
+  if (result.result_code === 'stale') {
+    throw new Error('This request changed since it was loaded. Refresh the list before deciding.');
+  }
+  return result;
 }

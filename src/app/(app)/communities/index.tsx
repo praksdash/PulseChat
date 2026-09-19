@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppButton, AppIcon, AppText, Avatar, EmptyState, SurfaceCard } from '@/components/ui';
 import { getAuthenticatedRequestError } from '@/services/network-error-service';
+import { subscribeToCommunityMembershipEvents } from '@/services/community-membership-events';
 import { listMyCommunities, listMyCommunityRequests } from '@/services/community-service';
 import { useAppTheme } from '@/theme';
 import type { CommunityMembershipRequest, CommunityProfile } from '@/types/community';
@@ -55,6 +56,10 @@ export default function CommunitiesScreen() {
   useFocusEffect(useCallback(() => {
     void loadCommunities();
   }, [loadCommunities]));
+
+  useEffect(() => subscribeToCommunityMembershipEvents(() => {
+    void loadCommunities(true);
+  }), [loadCommunities]);
 
   const openCommunity = useCallback((community: CommunityProfile) => {
     router.push({

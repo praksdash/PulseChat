@@ -43,15 +43,15 @@ implementation micro-phase. See `docs/PHASE28_4_FEATURE_GAP_PRIORITY.md`.
 
 Phase 29.1 established the community and membership-state isolation boundary.
 Phase 29.2 added authenticated community creation, the atomic approved owner
-membership, and approved-member list/profile screens. Phase 29.3 adds only
+membership, and approved-member list/profile screens. Phase 29.3 added
 administrator-rotated digest-only join codes, pending resident requests, and
-the requester's own status view.
+the requester's own status view. Phase 29.4 adds only a private administrator
+queue plus version-checked approve/reject decisions.
 
-See `docs/PHASE29_3_ACCEPTANCE.md`. Phase 29.4 must not begin until the Phase
-29.3 migration is applied, its live verification returns all true, the
-two-account Android pending workflow is tested, and the owner approves the
-result. Approval/rejection, unit verification and community communication
-remain deferred.
+See `docs/PHASE29_4_ACCEPTANCE.md`. Phase 29.5 must not begin until the Phase
+29.4 migration is applied, its live verification returns all true, approval
+and rejection are tested across Android accounts, and the owner approves the
+result. Verified unit identity and community communication remain deferred.
 
 ## Approved implementation sequence after Phase 28.4
 

@@ -297,3 +297,24 @@ requests. Pending residents still cannot use approved-member community reads.
 
 Migration: `supabase/migrations/202609190031_phase29_3_membership_requests.sql`  
 Verification: `supabase/phase29_3_verify.sql`
+
+## Phase 29.4 administrator membership approval
+
+`list_pending_community_membership_requests(community_id, limit)` returns the
+minimum pending resident identity and unit claim only to an approved owner or
+administrator of that active community. It does not project authentication
+contacts, documents, government ID, full address, or review notes.
+
+`decide_community_membership_request(community_id, user_id, version, decision)`
+locks the pending row, verifies the caller's loaded version, and permits only
+`approve` or `reject`. Approval preserves role `member`; rejection grants no
+access. Both outcomes record the authenticated administrator and fresh state
+timestamp through the existing membership trigger. Direct client updates stay
+revoked.
+
+A successful decision emits a best-effort private metadata-only refresh event
+to the applicant's existing user topic. Durable membership state remains the
+source of truth when Realtime is unavailable.
+
+Migration: `supabase/migrations/202609190032_phase29_4_membership_approval.sql`  
+Verification: `supabase/phase29_4_verify.sql`

@@ -24,3 +24,11 @@ export type RequestCommunityMembershipInput = {
 
 export type CommunityMembershipRequestResult =
   Database['public']['Functions']['request_community_membership']['Returns'][number];
+
+export type PendingCommunityMembershipRequest =
+  Database['public']['Functions']['list_pending_community_membership_requests']['Returns'][number];
+
+export type CommunityMembershipDecision = 'approve' | 'reject';
+
+export type CommunityMembershipDecisionResult =
+  Database['public']['Functions']['decide_community_membership_request']['Returns'][number];

@@ -16,11 +16,21 @@ export async function createCommunityDatabase() {
     create schema pulsechat_private;
     grant usage on schema public, auth to anon, authenticated, service_role;
     create table auth.users (id uuid primary key);
+    create table public.profiles (
+      id uuid primary key references auth.users(id) on delete cascade,
+      display_name text not null,
+      username text,
+      avatar_path text
+    );
     create function auth.uid()
       returns uuid language sql stable
       as $$select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;$$;
     insert into auth.users values
       ('${communityAlice}'), ('${communityBob}'), ('${communityCarol}');
+    insert into public.profiles (id, display_name, username, avatar_path) values
+      ('${communityAlice}', 'Alice Admin', 'alice_admin', null),
+      ('${communityBob}', 'Bob Resident', 'bob_resident', null),
+      ('${communityCarol}', 'Carol Resident', 'carol_resident', null);
   `);
 
   const migration = await fs.readFile(
@@ -76,6 +86,38 @@ export async function applyCommunityMembershipRequestMigration(database) {
   const migration = await fs.readFile(
     new URL(
       '../../supabase/migrations/202609190031_phase29_3_membership_requests.sql',
+      import.meta.url,
+    ),
+    'utf8',
+  );
+  await database.exec(migration);
+}
+
+export async function applyCommunityMembershipApprovalMigration(database) {
+  await applyCommunityMembershipRequestMigration(database);
+  await database.exec('reset role');
+  await database.exec(`
+    create schema if not exists realtime;
+    create table if not exists realtime.test_events (
+      payload jsonb not null,
+      event_name text not null,
+      topic text not null,
+      is_private boolean not null
+    );
+    create or replace function realtime.send(
+      payload jsonb,
+      event_name text,
+      topic text,
+      is_private boolean
+    ) returns void language plpgsql as $$
+    begin
+      insert into realtime.test_events values (payload, event_name, topic, is_private);
+    end;
+    $$;
+  `);
+  const migration = await fs.readFile(
+    new URL(
+      '../../supabase/migrations/202609190032_phase29_4_membership_approval.sql',
       import.meta.url,
     ),
     'utf8',

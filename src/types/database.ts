@@ -1212,6 +1212,35 @@ export type Database = {
           updated_at: string;
         }>;
       };
+      list_pending_community_membership_requests: {
+        Args: { target_community_id: string; result_limit?: number };
+        Returns: Array<{
+          requester_user_id: string;
+          display_name: string;
+          username: string | null;
+          avatar_path: string | null;
+          building_label: string;
+          unit_label: string;
+          resident_relationship: 'owner' | 'tenant' | 'family_member' | 'other' | null;
+          requested_at: string;
+          request_updated_at: string;
+          membership_version: number;
+        }>;
+      };
+      decide_community_membership_request: {
+        Args: {
+          target_community_id: string;
+          target_user_id: string;
+          expected_membership_version: number;
+          decision: 'approve' | 'reject';
+        };
+        Returns: Array<{
+          requester_user_id: string;
+          membership_status: 'pending' | 'approved' | 'rejected' | 'suspended' | 'left' | null;
+          membership_version: number | null;
+          result_code: 'decided' | 'stale' | 'unavailable';
+        }>;
+      };
       list_group_members: {
         Args: { target_conversation_id: string };
         Returns: Array<{
