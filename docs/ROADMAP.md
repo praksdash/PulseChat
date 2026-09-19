@@ -2,46 +2,29 @@
 
 ## Current
 
-Phase 26 — Production hardening and observability. Source-owned privacy-safe
-crash/startup/API diagnostics, Expo receipt polling, invalid-token cleanup,
-private alerts/dashboards, bounded retention, automated audits, and recovery
-runbooks are complete. Deployment, scheduling, external monitoring, backup and
-restore-drill evidence remain before Phase 26 can be accepted.
+Phase 27 is the stable development baseline: PulseChat 1.0.1 (25) includes
+private one-to-one Android voice/video calling, background incoming-call
+handling, controls, history, privacy/security enforcement, provider cleanup,
+and release verification. Automated validation is recorded in
+`docs/PHASE27_12_VALIDATION.md`; physical acceptance remains governed by
+`docs/PHASE27_12_DEVICE_QA.md` and its committed evidence record.
 
-Phase 22–25 physical/signed-build/Play records remain open; later source work
-does not waive those gates. The two authentic phone screenshots are now present,
-but Phase 25 still requires the exact AAB, Play forms and controlled-beta proof.
+Phase 22–26 signed-build, physical-device, Play, monitoring, backup, and restore
+records remain independent release gates. Later product work does not waive
+them.
 
 ## Next milestone
 
-Phase 27.1 selected the narrow Android one-to-one call scope and LiveKit Cloud
-media provider. Phase 27.2 added the call-session/participant schema and RLS;
-Phase 27.3 added server-side token issuance; Phase 27.4 pinned the Android
-LiveKit native integration and permission/runtime boundaries; Phase 27.5 added
-caller-bound outgoing voice calls and the Android keyboard visibility fix.
-Phase 27.6 added private foreground incoming-call signaling, missed-event
-reconciliation, and a bounded ringtone screen. Phase 27.7 added auth-bound
-Answer, Decline, Join and End transitions plus Android Mute and Speaker
-controls; the owner reported its two-phone flow successful before approving the
-next micro-phase. Phase 27.8 added foreground one-to-one video, local/remote
-rendering, camera on/off, and front/rear switching; the owner reported its
-two-phone tests complete. Phase 27.9 is now source-complete with authenticated
-and deduplicated incoming-call push, lock-screen Answer/Decline, terminated-app
-notification routing, a connected-call microphone foreground service, and
-video camera pause/restore around Android backgrounding.
-Its current hotfix awaits a physical front/rear track restart before changing
-preview mirroring, uses a fresh `calls_v2` Android channel, exposes a delayed
-local lock-screen diagnostic, and retries transient Expo push-service errors.
-Phase 26 remains the stable application baseline.
+Phase 28.1 is a documentation-only positioning decision. It selects apartment
+and housing societies as the first-launch segment for the direction **“a
+private, organised messenger for Indian communities.”** The primary problem is
+that official notices, resident requests, and community decisions need one
+organised, reliable place without exposing every member's phone number.
 
-Phase 27.10 must not start until the Phase 27.9 migration and `send-call-push`
-function are deployed and a fresh preview APK passes every background, lock
-screen, swipe-away termination, Answer/Decline, voice continuity, video camera
-pause/restore, and remote-end check in `docs/PHASE27_9_ACCEPTANCE.md`.
-
-No later Phase 27 micro-phase starts automatically. Complete and review each
-small objective independently, while continuing to track every open Phase
-22–26 owner acceptance row before any wider Play rollout.
+See `docs/PHASE28_1_POSITIONING.md`. Phase 28.2 must not begin until the owner
+approves the exact target-segment and problem statement. No application code,
+branding, name, logo, package identity, Firebase, Supabase, or EAS setting
+changes in Phase 28.1.
 
 ## Post-V1 backlog
 
