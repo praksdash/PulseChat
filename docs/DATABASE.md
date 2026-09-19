@@ -243,3 +243,21 @@ normal client policies.
 
 Migration: `supabase/migrations/202608290019_phase26_observability.sql`  
 Verification: `supabase/phase26_verify.sql`
+
+## Phase 29.1 community foundation
+
+`public.communities` is the apartment/housing-society container. It stores
+bounded profile metadata and lifecycle state but no resident contact details.
+
+`public.community_memberships` stores one community-scoped role and lifecycle
+state per user. Roles are `member`, `admin`, or `owner`; states are `pending`,
+`approved`, `rejected`, `suspended`, or `left`.
+
+RLS exposes a community only to an approved member. Direct membership reads
+return only the signed-in user's own row. Anonymous reads and every direct
+authenticated write are revoked; later phases must use narrow caller-bound
+RPCs. No phone, login email, government ID, password, token, unit claim,
+message, request, or document content is stored by this foundation.
+
+Migration: `supabase/migrations/202609190029_phase29_1_community_foundation.sql`  
+Verification: `supabase/phase29_1_verify.sql`

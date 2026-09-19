@@ -34,18 +34,21 @@ pilot shape, numeric success thresholds, and proceed/revise/stop decisions.
 The owner approved this research contract before Phase 28.4 began. See
 `docs/PHASE28_3_PILOT_RESEARCH.md`.
 
+Phase 28.4 converts those decisions into a provisional dependency-aware
+feature priority and corrects community phase numbering after the completed
+Phase 27 calling programme. The owner approved Phase 29.1 as the first
+implementation micro-phase. See `docs/PHASE28_4_FEATURE_GAP_PRIORITY.md`.
+
 ## Current milestone
 
-Phase 28.4 converts the approved strategy into a provisional, dependency-aware
-feature priority. Secure community membership comes first, followed by
-organised communication, documents/moderation, and only then evidence-led
-language and AI work. Missing interview evidence is disclosed rather than
-invented.
+Phase 29.1 adds only the community and membership-state tables, bounded
+lifecycle validation, indexes, RLS, and least-privilege grants. It exposes no
+community creation or membership mutation to the app.
 
-See `docs/PHASE28_4_FEATURE_GAP_PRIORITY.md`. Phase 29.1 must not begin until
-the owner approves this priority and its gates. No application code,
-branding, name, logo, package identity, Firebase, Supabase, or EAS setting
-changes in Phase 28.4.
+See `docs/PHASE29_1_ACCEPTANCE.md`. Phase 29.2 must not begin until the Phase
+29.1 migration is applied, its live verification returns all true, and the
+owner approves the result. No application screen, branding, name, logo,
+package identity, Firebase, or EAS setting changes in Phase 29.1.
 
 ## Approved implementation sequence after Phase 28.4
 

@@ -144,7 +144,9 @@
     "check:android:phase27-12": "node scripts/phase24-expo-export.mjs android dist-phase27-12-android-check",
     "check:web:phase27-12": "node scripts/phase24-expo-export.mjs web dist-phase27-12-web-check",
     "qa:phase27-12": "npm run vendor:noble-ciphers && npm run verify:security && npm run qa:preflight:source && npm run audit:accessibility && npm run release:audit:source && npm run check:android:native:source && npm run play:audit:source && npm run ops:audit:source && npm run audit:calls:native && npm run audit:calls:outgoing && npm run audit:calls:incoming && npm run audit:calls:controls && npm run audit:calls:video && npm run audit:calls:background && npm run audit:calls:release:source && npm run check:calls:edge && npm run check:android:phase27-12 && npm run check:web:phase27-12",
-    "check:calls:edge": "npm exec --yes --package=deno@2.1.4 -- deno check --no-config --no-lock --node-modules-dir=manual supabase/functions/issue-call-token/index.ts supabase/functions/send-call-push/index.ts supabase/functions/reconcile-call-rooms/index.ts"
+    "check:calls:edge": "npm exec --yes --package=deno@2.1.4 -- deno check --no-config --no-lock --node-modules-dir=manual supabase/functions/issue-call-token/index.ts supabase/functions/send-call-push/index.ts supabase/functions/reconcile-call-rooms/index.ts",
+    "audit:communities:schema": "node scripts/phase29-1-community-schema-audit.mjs",
+    "qa:phase29-1": "npm run verify:security && npm run qa:preflight:source && npm run audit:accessibility && npm run release:audit:source && npm run ops:audit:source && npm run audit:calls:release:source && npm run audit:communities:schema"
   },
   "private": true
 }
