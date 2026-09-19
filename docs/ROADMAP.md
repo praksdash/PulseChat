@@ -41,14 +41,17 @@ implementation micro-phase. See `docs/PHASE28_4_FEATURE_GAP_PRIORITY.md`.
 
 ## Current milestone
 
-Phase 29.1 adds only the community and membership-state tables, bounded
-lifecycle validation, indexes, RLS, and least-privilege grants. It exposes no
-community creation or membership mutation to the app.
+Phase 29.1 established the community and membership-state isolation boundary.
+Phase 29.2 added authenticated community creation, the atomic approved owner
+membership, and approved-member list/profile screens. Phase 29.3 adds only
+administrator-rotated digest-only join codes, pending resident requests, and
+the requester's own status view.
 
-See `docs/PHASE29_1_ACCEPTANCE.md`. Phase 29.2 must not begin until the Phase
-29.1 migration is applied, its live verification returns all true, and the
-owner approves the result. No application screen, branding, name, logo,
-package identity, Firebase, or EAS setting changes in Phase 29.1.
+See `docs/PHASE29_3_ACCEPTANCE.md`. Phase 29.4 must not begin until the Phase
+29.3 migration is applied, its live verification returns all true, the
+two-account Android pending workflow is tested, and the owner approves the
+result. Approval/rejection, unit verification and community communication
+remain deferred.
 
 ## Approved implementation sequence after Phase 28.4
 

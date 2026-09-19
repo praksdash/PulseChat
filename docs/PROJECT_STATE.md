@@ -1,10 +1,10 @@
 # PulseChat Project State
 
 ## Current phase
-Phase 27.9 — Android background, lock-screen and terminated-app calls (hotfix
-source complete for physical camera switching and versioned lock-screen alerts;
-owner function redeploy, EAS FCM V1 verification, fresh native APK and two-phone
-evidence pending). Phase 26 remains the stable production baseline.
+Phase 29.3 — controlled apartment-community membership requests (source
+complete; live Supabase verification and two-account Android evidence pending).
+Phase 27.12 remains the completed calling baseline, while Phase 22–26 owner
+release gates remain independently required.
 
 ## Implemented
 - Phase 0 product scope/architecture
@@ -36,8 +36,16 @@ evidence pending). Phase 26 remains the stable production baseline.
 - Phase 26 Prototype V1 production hardening and observability candidate
 - Phase 27.1–27.8 Android one-to-one voice/video calling through foreground device QA
 - Phase 27.9 authenticated call push, lock-screen actions and connected-call background audio candidate
+- Phase 27.10–27.12 call history, security, maintenance and release QA source baseline
+- Phase 28.1–28.4 approved apartment-community strategy, users, research and feature priority
+- Phase 29.1 community data/RLS foundation
+- Phase 29.2 authenticated community creation and approved-member profile
+- Phase 29.3 digest-only join codes and pending resident membership requests
 
 ## Acceptance status
+- Phase 29.3 source implementation and automated QA are complete. Live
+  migration verification and the two-account Android pending-request flow
+  remain owner-side acceptance requirements.
 - Phase 27.8 two-phone foreground video testing was reported complete by the
   owner before Phase 27.9 began.
 - Phase 27.9 hotfix source is complete. Its Edge Function redeploy, EAS FCM V1

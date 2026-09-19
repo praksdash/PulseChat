@@ -207,6 +207,136 @@ export type Database = {
         };
         Relationships: [];
       };
+      communities: {
+        Row: {
+          id: string;
+          name: string;
+          description: string | null;
+          location_label: string | null;
+          avatar_path: string | null;
+          status: 'active' | 'archived';
+          created_by_user_id: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          description?: string | null;
+          location_label?: string | null;
+          avatar_path?: string | null;
+          status?: 'active' | 'archived';
+          created_by_user_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          description?: string | null;
+          location_label?: string | null;
+          avatar_path?: string | null;
+          status?: 'active' | 'archived';
+          created_by_user_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      community_memberships: {
+        Row: {
+          community_id: string;
+          user_id: string;
+          role: 'member' | 'admin' | 'owner';
+          status: 'pending' | 'approved' | 'rejected' | 'suspended' | 'left';
+          requested_at: string;
+          approved_at: string | null;
+          status_changed_at: string;
+          status_changed_by_user_id: string;
+          created_at: string;
+          updated_at: string;
+          version: number;
+        };
+        Insert: {
+          community_id: string;
+          user_id: string;
+          role?: 'member' | 'admin' | 'owner';
+          status?: 'pending' | 'approved' | 'rejected' | 'suspended' | 'left';
+          requested_at?: string;
+          approved_at?: string | null;
+          status_changed_at?: string;
+          status_changed_by_user_id: string;
+          created_at?: string;
+          updated_at?: string;
+          version?: number;
+        };
+        Update: {
+          community_id?: string;
+          user_id?: string;
+          role?: 'member' | 'admin' | 'owner';
+          status?: 'pending' | 'approved' | 'rejected' | 'suspended' | 'left';
+          requested_at?: string;
+          approved_at?: string | null;
+          status_changed_at?: string;
+          status_changed_by_user_id?: string;
+          created_at?: string;
+          updated_at?: string;
+          version?: number;
+        };
+        Relationships: [];
+      };
+      community_join_codes: {
+        Row: {
+          community_id: string;
+          code_digest: string;
+          rotated_by_user_id: string;
+          created_at: string;
+          rotated_at: string;
+        };
+        Insert: {
+          community_id: string;
+          code_digest: string;
+          rotated_by_user_id: string;
+          created_at?: string;
+          rotated_at?: string;
+        };
+        Update: {
+          community_id?: string;
+          code_digest?: string;
+          rotated_by_user_id?: string;
+          created_at?: string;
+          rotated_at?: string;
+        };
+        Relationships: [];
+      };
+      community_membership_claims: {
+        Row: {
+          community_id: string;
+          user_id: string;
+          building_label: string;
+          unit_label: string;
+          resident_relationship: 'owner' | 'tenant' | 'family_member' | 'other' | null;
+          submitted_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          community_id: string;
+          user_id: string;
+          building_label: string;
+          unit_label: string;
+          resident_relationship?: 'owner' | 'tenant' | 'family_member' | 'other' | null;
+          submitted_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          building_label?: string;
+          unit_label?: string;
+          resident_relationship?: 'owner' | 'tenant' | 'family_member' | 'other' | null;
+          submitted_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       call_sessions: {
         Row: {
           id: string;
@@ -1011,6 +1141,76 @@ export type Database = {
       create_group_conversation: {
         Args: { group_title: string; member_user_ids?: string[] };
         Returns: string;
+      };
+      create_my_community: {
+        Args: {
+          community_name: string;
+          community_description?: string | null;
+          community_location_label?: string | null;
+        };
+        Returns: string;
+      };
+      list_my_communities: {
+        Args: { result_limit?: number };
+        Returns: Array<{
+          community_id: string;
+          name: string;
+          description: string | null;
+          location_label: string | null;
+          avatar_path: string | null;
+          status: 'active' | 'archived';
+          my_role: 'member' | 'admin' | 'owner';
+          approved_member_count: number;
+          created_at: string;
+          updated_at: string;
+        }>;
+      };
+      get_my_community_profile: {
+        Args: { target_community_id: string };
+        Returns: Array<{
+          community_id: string;
+          name: string;
+          description: string | null;
+          location_label: string | null;
+          avatar_path: string | null;
+          status: 'active' | 'archived';
+          my_role: 'member' | 'admin' | 'owner';
+          approved_member_count: number;
+          created_at: string;
+          updated_at: string;
+        }>;
+      };
+      rotate_my_community_join_code: {
+        Args: { target_community_id: string };
+        Returns: string;
+      };
+      request_community_membership: {
+        Args: {
+          join_code: string;
+          building_label: string;
+          unit_label: string;
+          resident_relationship?: 'owner' | 'tenant' | 'family_member' | 'other' | null;
+        };
+        Returns: Array<{
+          community_id: string | null;
+          community_name: string | null;
+          request_status: 'pending' | 'approved' | 'rejected' | 'suspended' | 'left' | null;
+          result_code: 'submitted' | 'already_pending' | 'already_member' | 'membership_unavailable' | 'too_many_pending' | 'invalid_code';
+        }>;
+      };
+      list_my_community_requests: {
+        Args: { result_limit?: number };
+        Returns: Array<{
+          community_id: string;
+          community_name: string;
+          location_label: string | null;
+          request_status: 'pending' | 'rejected';
+          building_label: string;
+          unit_label: string;
+          resident_relationship: 'owner' | 'tenant' | 'family_member' | 'other' | null;
+          requested_at: string;
+          updated_at: string;
+        }>;
       };
       list_group_members: {
         Args: { target_conversation_id: string };

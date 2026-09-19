@@ -1,0 +1,291 @@
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import {
+  AppButton,
+  AppIcon,
+  AppText,
+  Avatar,
+  ConfirmActionModal,
+  EmptyState,
+  SurfaceCard,
+} from '@/components/ui';
+import { getMyCommunityProfile, rotateCommunityJoinCode } from '@/services/community-service';
+import { getAuthenticatedRequestError } from '@/services/network-error-service';
+import { useAppTheme } from '@/theme';
+import type { CommunityProfile } from '@/types/community';
+
+function roleLabel(role: CommunityProfile['my_role']) {
+  if (role === 'owner') return 'Community owner';
+  if (role === 'admin') return 'Community administrator';
+  return 'Approved member';
+}
+
+export default function CommunityProfileScreen() {
+  const theme = useAppTheme();
+  const { communityId } = useLocalSearchParams<{ communityId?: string }>();
+  const [community, setCommunity] = useState<CommunityProfile | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [joinCode, setJoinCode] = useState<string | null>(null);
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const [isGeneratingCode, setIsGeneratingCode] = useState(false);
+  const [showCodeConfirmation, setShowCodeConfirmation] = useState(false);
+
+  const loadProfile = useCallback(async () => {
+    if (!communityId) {
+      setError('This community link is invalid.');
+      setIsLoading(false);
+      return;
+    }
+    setIsLoading(true);
+    setError(null);
+    try {
+      const profile = await getMyCommunityProfile(communityId);
+      if (!profile) setError('This community is unavailable or you are not an approved member.');
+      setCommunity(profile);
+    } catch (loadError) {
+      setError(getAuthenticatedRequestError(
+        loadError,
+        'Unable to load this community right now.',
+      ));
+      setCommunity(null);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [communityId]);
+
+  useFocusEffect(useCallback(() => {
+    void loadProfile();
+  }, [loadProfile]));
+
+  const generateJoinCode = async () => {
+    if (!communityId || isGeneratingCode) return;
+    setShowCodeConfirmation(false);
+    setCodeError(null);
+    setIsGeneratingCode(true);
+    try {
+      setJoinCode(await rotateCommunityJoinCode(communityId));
+    } catch (generateError) {
+      setCodeError(generateError instanceof Error
+        ? generateError.message
+        : 'PulseChat could not generate a join code. Please try again.');
+    } finally {
+      setIsGeneratingCode(false);
+    }
+  };
+
+  return (
+    <SafeAreaView
+      edges={['top', 'bottom']}
+      style={[styles.safeArea, { backgroundColor: theme.colors.background }]}>
+      <View style={styles.topBar}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Back to communities"
+          onPress={() => router.canGoBack() ? router.back() : router.replace('/communities')}
+          style={styles.roundButton}>
+          <AppIcon
+            name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }}
+            size={24}
+            color={theme.colors.text}
+          />
+        </Pressable>
+        <View style={styles.headerCopy}>
+          <AppText accessibilityRole="header" variant="heading">Community profile</AppText>
+          <AppText variant="caption" tone="secondary">Approved members only</AppText>
+        </View>
+      </View>
+
+      {isLoading ? (
+        <View style={styles.centerState}>
+          <ActivityIndicator
+            accessibilityLabel="Loading community profile"
+            accessibilityRole="progressbar"
+            color={theme.colors.primary}
+            size="large"
+          />
+        </View>
+      ) : !community ? (
+        <View style={styles.centerState}>
+          <EmptyState
+            icon={{ ios: 'lock.shield', android: 'shield', web: 'shield' }}
+            title="Community unavailable"
+            description={error || 'You cannot open this community.'}
+          />
+          <View style={styles.actionWidth}>
+            <AppButton label="Try again" variant="secondary" onPress={() => void loadProfile()} />
+          </View>
+        </View>
+      ) : (
+        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+          <SurfaceCard style={styles.identityCard}>
+            <Avatar name={community.name} size={88} />
+            <AppText variant="title" style={styles.centerText}>{community.name}</AppText>
+            {community.location_label ? (
+              <View style={styles.inlineRow}>
+                <AppIcon
+                  name={{ ios: 'mappin.and.ellipse', android: 'location_on', web: 'location_on' }}
+                  size={18}
+                  color={theme.colors.textSecondary}
+                />
+                <AppText variant="caption" tone="secondary">{community.location_label}</AppText>
+              </View>
+            ) : null}
+            <View style={[styles.roleBadge, { backgroundColor: theme.colors.primarySoft }]}>
+              <AppText variant="captionStrong" tone="primary">{roleLabel(community.my_role)}</AppText>
+            </View>
+          </SurfaceCard>
+
+          <SurfaceCard style={styles.detailsCard}>
+            <View style={styles.detailRow}>
+              <AppIcon
+                name={{ ios: 'person.3.fill', android: 'groups', web: 'groups' }}
+                size={22}
+                color={theme.colors.primary}
+              />
+              <View style={styles.detailCopy}>
+                <AppText variant="bodyStrong">Approved members</AppText>
+                <AppText variant="caption" tone="secondary">
+                  {community.approved_member_count} member{community.approved_member_count === 1 ? '' : 's'}
+                </AppText>
+              </View>
+            </View>
+            <View style={[styles.divider, { backgroundColor: theme.colors.divider }]} />
+            <View style={styles.detailRow}>
+              <AppIcon
+                name={{ ios: 'text.alignleft', android: 'description', web: 'description' }}
+                size={22}
+                color={theme.colors.primary}
+              />
+              <View style={styles.detailCopy}>
+                <AppText variant="bodyStrong">About</AppText>
+                <AppText variant="caption" tone="secondary">
+                  {community.description || 'No community description has been added.'}
+                </AppText>
+              </View>
+            </View>
+          </SurfaceCard>
+
+          {community.my_role === 'owner' || community.my_role === 'admin' ? (
+            <SurfaceCard style={styles.codeCard}>
+              <View style={styles.detailRow}>
+                <View style={[styles.codeIcon, { backgroundColor: theme.colors.primarySoft }]}>
+                  <AppIcon
+                    name={{ ios: 'key.fill', android: 'key', web: 'key' }}
+                    size={22}
+                    color={theme.colors.primary}
+                  />
+                </View>
+                <View style={styles.detailCopy}>
+                  <AppText variant="bodyStrong">Resident join code</AppText>
+                  <AppText variant="caption" tone="secondary">
+                    Generate a code and share it only with residents you expect. A new code immediately replaces the old one.
+                  </AppText>
+                </View>
+              </View>
+
+              {joinCode ? (
+                <View
+                  accessibilityLiveRegion="polite"
+                  style={[styles.codeValue, { backgroundColor: theme.colors.surfaceMuted }]}>
+                  <AppText variant="micro" tone="secondary">Shown only until you leave this screen</AppText>
+                  <AppText selectable variant="title" tone="primary" style={styles.codeText}>
+                    {joinCode}
+                  </AppText>
+                  <AppText variant="micro" tone="tertiary">Press and hold the code to copy it.</AppText>
+                </View>
+              ) : null}
+              {codeError ? (
+                <AppText accessibilityRole="alert" accessibilityLiveRegion="assertive" variant="caption" tone="danger">
+                  {codeError}
+                </AppText>
+              ) : null}
+              <AppButton
+                label={joinCode ? 'Replace join code' : 'Generate join code'}
+                variant="secondary"
+                loading={isGeneratingCode}
+                onPress={() => setShowCodeConfirmation(true)}
+              />
+            </SurfaceCard>
+          ) : null}
+
+          <SurfaceCard style={styles.nextCard}>
+            <AppIcon
+              name={{ ios: 'lock.fill', android: 'lock', web: 'lock' }}
+              size={22}
+              color={theme.colors.primary}
+            />
+            <View style={styles.detailCopy}>
+              <AppText variant="bodyStrong">Private by default</AppText>
+              <AppText variant="caption" tone="secondary">
+                Requests stay pending until administrator approval is added in Phase 29.4. Phone numbers remain hidden.
+              </AppText>
+            </View>
+          </SurfaceCard>
+        </ScrollView>
+      )}
+      <ConfirmActionModal
+        visible={showCodeConfirmation}
+        title={joinCode ? 'Replace join code?' : 'Generate join code?'}
+        message={joinCode
+          ? 'The existing code will stop working immediately. Members with an already-pending request are not affected.'
+          : 'The code will be shown once on this screen. Share it only with expected residents.'}
+        confirmLabel={joinCode ? 'Replace code' : 'Generate code'}
+        loading={isGeneratingCode}
+        onConfirm={() => void generateJoinCode()}
+        onCancel={() => setShowCodeConfirmation(false)}
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: { flex: 1 },
+  topBar: {
+    minHeight: 68,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    gap: 8,
+  },
+  roundButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerCopy: { flex: 1, gap: 1 },
+  centerState: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 22,
+    paddingBottom: 70,
+    gap: 18,
+  },
+  actionWidth: { width: '100%', maxWidth: 300 },
+  content: { padding: 18, paddingBottom: 36, gap: 16 },
+  identityCard: { padding: 22, alignItems: 'center', gap: 10 },
+  centerText: { textAlign: 'center' },
+  inlineRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  roleBadge: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  detailsCard: { padding: 16, gap: 14 },
+  codeCard: { padding: 16, gap: 14 },
+  codeIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  codeValue: { borderRadius: 16, padding: 16, alignItems: 'center', gap: 5 },
+  codeText: { letterSpacing: 1.2, textAlign: 'center' },
+  detailRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 13 },
+  detailCopy: { flex: 1, gap: 3 },
+  divider: { height: StyleSheet.hairlineWidth },
+  nextCard: { padding: 16, flexDirection: 'row', alignItems: 'flex-start', gap: 13 },
+});

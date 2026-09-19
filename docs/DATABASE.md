@@ -261,3 +261,39 @@ message, request, or document content is stored by this foundation.
 
 Migration: `supabase/migrations/202609190029_phase29_1_community_foundation.sql`  
 Verification: `supabase/phase29_1_verify.sql`
+
+## Phase 29.2 community creation and profile
+
+`public.create_my_community(name, description, location)` derives the creator
+from `auth.uid()`, validates bounded public profile fields, enforces shared
+fixed-window limits plus a five-active-community owner cap, and inserts the
+community with its approved owner membership atomically.
+
+`public.list_my_communities(limit)` and
+`public.get_my_community_profile(community_id)` return only active communities
+where the authenticated user has an approved membership. They expose the
+community profile, the caller's role, and an aggregate approved-member count;
+they do not expose another member's workflow row or contact data.
+
+Migration: `supabase/migrations/202609190030_phase29_2_community_creation.sql`  
+Verification: `supabase/phase29_2_verify.sql`
+
+## Phase 29.3 controlled membership requests
+
+`public.community_join_codes` stores only a unique SHA-256 digest for the
+current community code. An approved owner/administrator rotates the code using
+`rotate_my_community_join_code(community_id)`; plaintext is returned once and
+never stored.
+
+`public.community_membership_claims` stores the requester's bounded
+building/block, unit label, and optional resident relationship. It contains no
+phone, email, government ID, full address, or document. Both new tables have
+RLS enabled and no direct authenticated table privileges.
+
+`request_community_membership(...)` derives the requester from `auth.uid()`,
+rate-limits guesses, and can create only a pending member row.
+`list_my_community_requests(limit)` returns only the caller's pending/rejected
+requests. Pending residents still cannot use approved-member community reads.
+
+Migration: `supabase/migrations/202609190031_phase29_3_membership_requests.sql`  
+Verification: `supabase/phase29_3_verify.sql`

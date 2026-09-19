@@ -1,0 +1,134 @@
+import { supabase } from '@/lib/supabase';
+import type {
+  CommunityMembershipRequest,
+  CommunityMembershipRequestResult,
+  CommunityProfile,
+  CreateCommunityInput,
+  RequestCommunityMembershipInput,
+} from '@/types/community';
+
+const DEFAULT_COMMUNITY_LIMIT = 20;
+
+function safeCreationError(message: string) {
+  const normalized = message.toLowerCase();
+  if (normalized.includes('community name must contain')) {
+    return 'Community name must contain 2 to 100 characters.';
+  }
+  if (normalized.includes('community description must contain')) {
+    return 'Community description must contain at most 500 characters.';
+  }
+  if (normalized.includes('community location must contain')) {
+    return 'Community location must contain at most 160 characters.';
+  }
+  if (normalized.includes('too many requests')) {
+    return 'Too many community creation attempts. Please wait and try again.';
+  }
+  if (normalized.includes('at most 5 active communities')) {
+    return 'You can own at most 5 active communities.';
+  }
+  if (normalized.includes('authentication required') || normalized.includes('permission denied')) {
+    return 'Your secure session could not be verified. Please sign out and sign in again.';
+  }
+  return 'PulseChat could not create this community. Please try again.';
+}
+
+export async function createCommunity(input: CreateCommunityInput): Promise<string> {
+  const { data, error } = await supabase.rpc('create_my_community', {
+    community_name: input.name.trim(),
+    community_description: input.description?.trim() || null,
+    community_location_label: input.locationLabel?.trim() || null,
+  });
+
+  if (error) throw new Error(safeCreationError(error.message));
+  if (!data) throw new Error('PulseChat could not create this community. Please try again.');
+  return data;
+}
+
+export async function listMyCommunities(
+  limit = DEFAULT_COMMUNITY_LIMIT,
+): Promise<CommunityProfile[]> {
+  const { data, error } = await supabase.rpc('list_my_communities', {
+    result_limit: limit,
+  });
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+export async function getMyCommunityProfile(
+  communityId: string,
+): Promise<CommunityProfile | null> {
+  if (!communityId) return null;
+  const { data, error } = await supabase.rpc('get_my_community_profile', {
+    target_community_id: communityId,
+  });
+  if (error) throw new Error(error.message);
+  return data?.[0] ?? null;
+}
+
+export async function rotateCommunityJoinCode(communityId: string): Promise<string> {
+  const { data, error } = await supabase.rpc('rotate_my_community_join_code', {
+    target_community_id: communityId,
+  });
+  if (error) {
+    const normalized = error.message.toLowerCase();
+    if (normalized.includes('administrator access')) {
+      throw new Error('Only a community owner or administrator can generate a join code.');
+    }
+    if (normalized.includes('too many requests')) {
+      throw new Error('Too many join-code changes. Please wait and try again.');
+    }
+    throw new Error(error.message);
+  }
+  if (!data) throw new Error('PulseChat could not generate a join code. Please try again.');
+  return data;
+}
+
+export async function requestCommunityMembership(
+  input: RequestCommunityMembershipInput,
+): Promise<CommunityMembershipRequestResult> {
+  const { data, error } = await supabase.rpc('request_community_membership', {
+    join_code: input.joinCode,
+    building_label: input.buildingLabel.trim(),
+    unit_label: input.unitLabel.trim(),
+    resident_relationship: input.residentRelationship ?? null,
+  });
+  if (error) {
+    const normalized = error.message.toLowerCase();
+    if (normalized.includes('too many requests')) {
+      throw new Error('Too many membership attempts. Please wait and try again.');
+    }
+    if (normalized.includes('building or block')) {
+      throw new Error('Enter a building or block label using at most 80 characters.');
+    }
+    if (normalized.includes('unit label')) {
+      throw new Error('Enter a unit label using at most 40 characters.');
+    }
+    throw new Error(error.message);
+  }
+
+  const result = data?.[0];
+  if (!result) throw new Error('PulseChat could not submit this request. Please try again.');
+  if (result.result_code === 'invalid_code') {
+    throw new Error('This community code is invalid or has been replaced.');
+  }
+  if (result.result_code === 'too_many_pending') {
+    throw new Error('You already have 10 pending community requests. Wait for a decision before joining another.');
+  }
+  if (result.result_code === 'already_member') {
+    throw new Error('You are already an approved member of this community.');
+  }
+  if (result.result_code === 'membership_unavailable') {
+    throw new Error('This membership cannot be requested. Contact the community administrator.');
+  }
+  return result;
+}
+
+export async function listMyCommunityRequests(
+  limit = DEFAULT_COMMUNITY_LIMIT,
+): Promise<CommunityMembershipRequest[]> {
+  const { data, error } = await supabase.rpc('list_my_community_requests', {
+    result_limit: limit,
+  });
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
