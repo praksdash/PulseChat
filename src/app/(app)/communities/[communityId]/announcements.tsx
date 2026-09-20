@@ -25,12 +25,18 @@ import { subscribeToCommunityAnnouncementEvents } from '@/services/community-ann
 import {
   getMyCommunityProfile,
   listCommunityAnnouncements,
+  listPinnedCommunityAnnouncements,
   publishCommunityAnnouncement,
+  setCommunityAnnouncementPinned,
 } from '@/services/community-service';
 import { getAuthenticatedRequestError } from '@/services/network-error-service';
 import { getAvatarPublicUrl } from '@/services/profile-service';
 import { useAppTheme } from '@/theme';
-import type { CommunityAnnouncement, CommunityProfile } from '@/types/community';
+import type {
+  CommunityAnnouncement,
+  CommunityProfile,
+  PinnedCommunityAnnouncement,
+} from '@/types/community';
 
 const PAGE_SIZE = 30;
 const announcementDateFormatter = new Intl.DateTimeFormat(undefined, {
@@ -49,15 +55,18 @@ export default function CommunityAnnouncementsScreen() {
   const communityId = Array.isArray(params.communityId) ? params.communityId[0] : params.communityId;
   const [community, setCommunity] = useState<CommunityProfile | null>(null);
   const [announcements, setAnnouncements] = useState<CommunityAnnouncement[]>([]);
+  const [pinnedAnnouncements, setPinnedAnnouncements] = useState<PinnedCommunityAnnouncement[]>([]);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
+  const [busyPinId, setBusyPinId] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [publishError, setPublishError] = useState<string | null>(null);
+  const [pinError, setPinError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const canPublish = community?.my_role === 'owner' || community?.my_role === 'admin';
@@ -78,13 +87,15 @@ export default function CommunityAnnouncementsScreen() {
     else setIsLoading(true);
     setError(null);
     try {
-      const [profile, items] = await Promise.all([
+      const [profile, items, pinnedItems] = await Promise.all([
         getMyCommunityProfile(communityId),
         listCommunityAnnouncements(communityId, undefined, PAGE_SIZE),
+        listPinnedCommunityAnnouncements(communityId),
       ]);
       if (!profile) throw new Error('This community is unavailable or you are not an approved member.');
       setCommunity(profile);
       setAnnouncements(items);
+      setPinnedAnnouncements(pinnedItems);
       setHasMore(items.length === PAGE_SIZE);
     } catch (loadError) {
       setError(getAuthenticatedRequestError(
@@ -148,6 +159,83 @@ export default function CommunityAnnouncementsScreen() {
       setIsPublishing(false);
     }
   };
+
+  const changePin = async (announcementId: string, pinned: boolean) => {
+    if (!communityId || !canPublish || busyPinId) return;
+    setBusyPinId(announcementId);
+    setPinError(null);
+    setNotice(null);
+    try {
+      await setCommunityAnnouncementPinned({ communityId, announcementId, pinned });
+      setNotice(pinned
+        ? 'Important notice pinned for approved members.'
+        : 'Notice removed from the pinned section.');
+      await loadAnnouncements(true);
+    } catch (pinFailure) {
+      setPinError(pinFailure instanceof Error
+        ? pinFailure.message
+        : 'PulseChat could not update this pinned notice. Please try again.');
+    } finally {
+      setBusyPinId(null);
+    }
+  };
+
+  const pinnedIds = new Set(pinnedAnnouncements.map((item) => item.announcement_id));
+  const regularAnnouncements = announcements.filter((item) => !pinnedIds.has(item.announcement_id));
+
+  const renderAnnouncement = (
+    announcement: CommunityAnnouncement | PinnedCommunityAnnouncement,
+    isPinned: boolean,
+  ) => (
+    <SurfaceCard
+      key={`${isPinned ? 'pinned' : 'feed'}-${announcement.announcement_id}`}
+      style={[
+        styles.announcementCard,
+        isPinned ? { borderColor: theme.colors.primary } : null,
+      ]}>
+      <View style={styles.authorRow}>
+        <Avatar
+          name={announcement.author_display_name}
+          uri={getAvatarPublicUrl(announcement.author_avatar_path)}
+          size={42}
+        />
+        <View style={styles.authorCopy}>
+          <AppText variant="captionStrong" numberOfLines={1}>
+            {announcement.author_display_name}
+          </AppText>
+          <AppText variant="micro" tone="tertiary">
+            {formatAnnouncementDate(announcement.published_at)}
+          </AppText>
+        </View>
+        <AppIcon
+          name={isPinned
+            ? { ios: 'pin.fill', android: 'push_pin', web: 'push_pin' }
+            : { ios: 'megaphone.fill', android: 'campaign', web: 'campaign' }}
+          size={20}
+          color={theme.colors.primary}
+        />
+      </View>
+      {isPinned ? (
+        <View style={[styles.pinnedBadge, { backgroundColor: theme.colors.primarySoft }]}>
+          <AppText variant="micro" tone="primary">Pinned important notice</AppText>
+        </View>
+      ) : null}
+      <AppText variant="subheading" selectable>{announcement.title}</AppText>
+      <AppText variant="body" selectable>{announcement.body}</AppText>
+      {canPublish ? (
+        <AppButton
+          label={isPinned ? 'Unpin notice' : 'Pin as important'}
+          variant="secondary"
+          icon={isPinned
+            ? { ios: 'pin.slash', android: 'keep_off', web: 'keep_off' }
+            : { ios: 'pin', android: 'push_pin', web: 'push_pin' }}
+          loading={busyPinId === announcement.announcement_id}
+          disabled={busyPinId !== null && busyPinId !== announcement.announcement_id}
+          onPress={() => void changePin(announcement.announcement_id, !isPinned)}
+        />
+      ) : null}
+    </SurfaceCard>
+  );
 
   return (
     <SafeAreaView
@@ -285,6 +373,36 @@ export default function CommunityAnnouncementsScreen() {
               </View>
             ) : null}
 
+            {pinError ? (
+              <View
+                accessibilityRole="alert"
+                accessibilityLiveRegion="assertive"
+                style={[styles.messageBox, { backgroundColor: theme.colors.surfaceMuted }]}>
+                <AppText variant="caption" tone="danger">{pinError}</AppText>
+              </View>
+            ) : null}
+
+            {pinnedAnnouncements.length ? (
+              <View style={styles.pinnedSection}>
+                <View style={styles.sectionHeading}>
+                  <View style={[styles.iconBox, { backgroundColor: theme.colors.primarySoft }]}>
+                    <AppIcon
+                      name={{ ios: 'pin.fill', android: 'push_pin', web: 'push_pin' }}
+                      size={22}
+                      color={theme.colors.primary}
+                    />
+                  </View>
+                  <View style={styles.headerCopy}>
+                    <AppText variant="subheading">Pinned important notices</AppText>
+                    <AppText variant="caption" tone="secondary">
+                      {pinnedAnnouncements.length}/3 notices kept at the top
+                    </AppText>
+                  </View>
+                </View>
+                {pinnedAnnouncements.map((announcement) => renderAnnouncement(announcement, true))}
+              </View>
+            ) : null}
+
             {announcements.length === 0 ? (
               <SurfaceCard style={styles.emptyCard}>
                 <EmptyState
@@ -295,32 +413,7 @@ export default function CommunityAnnouncementsScreen() {
                     : 'Community administrators have not published an update yet.'}
                 />
               </SurfaceCard>
-            ) : announcements.map((announcement) => (
-              <SurfaceCard key={announcement.announcement_id} style={styles.announcementCard}>
-                <View style={styles.authorRow}>
-                  <Avatar
-                    name={announcement.author_display_name}
-                    uri={getAvatarPublicUrl(announcement.author_avatar_path)}
-                    size={42}
-                  />
-                  <View style={styles.authorCopy}>
-                    <AppText variant="captionStrong" numberOfLines={1}>
-                      {announcement.author_display_name}
-                    </AppText>
-                    <AppText variant="micro" tone="tertiary">
-                      {formatAnnouncementDate(announcement.published_at)}
-                    </AppText>
-                  </View>
-                  <AppIcon
-                    name={{ ios: 'megaphone.fill', android: 'campaign', web: 'campaign' }}
-                    size={20}
-                    color={theme.colors.primary}
-                  />
-                </View>
-                <AppText variant="subheading" selectable>{announcement.title}</AppText>
-                <AppText variant="body" selectable>{announcement.body}</AppText>
-              </SurfaceCard>
-            ))}
+            ) : regularAnnouncements.map((announcement) => renderAnnouncement(announcement, false))}
 
             {hasMore ? (
               <AppButton
@@ -379,6 +472,8 @@ const styles = StyleSheet.create({
   messageBox: { borderRadius: 14, padding: 13 },
   emptyCard: { padding: 20, minHeight: 230, justifyContent: 'center' },
   announcementCard: { padding: 16, gap: 12 },
+  pinnedSection: { gap: 12 },
+  pinnedBadge: { alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
   authorRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   authorCopy: { flex: 1, gap: 1 },
 });

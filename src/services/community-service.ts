@@ -7,10 +7,12 @@ import type {
   CommunityMemberVerification,
   CommunityMemberVerificationResult,
   CommunityAnnouncement,
+  CommunityAnnouncementPinResult,
   CommunityProfile,
   CreateCommunityInput,
   MyCommunityIdentity,
   PendingCommunityMembershipRequest,
+  PinnedCommunityAnnouncement,
   PublishCommunityAnnouncementInput,
   RequestCommunityMembershipInput,
 } from '@/types/community';
@@ -302,4 +304,50 @@ export async function publishCommunityAnnouncement(
   }
   if (!data) throw new Error('PulseChat could not publish this announcement. Please try again.');
   return data;
+}
+
+export async function listPinnedCommunityAnnouncements(
+  communityId: string,
+): Promise<PinnedCommunityAnnouncement[]> {
+  const { data, error } = await supabase.rpc('list_pinned_community_announcements', {
+    target_community_id: communityId,
+  });
+  if (error) {
+    if (error.message.toLowerCase().includes('approved community membership')) {
+      throw new Error('Only approved members can read pinned community notices.');
+    }
+    throw new Error(error.message);
+  }
+  return data ?? [];
+}
+
+export async function setCommunityAnnouncementPinned(input: {
+  communityId: string;
+  announcementId: string;
+  pinned: boolean;
+}): Promise<CommunityAnnouncementPinResult> {
+  const { data, error } = await supabase.rpc('set_community_announcement_pinned', {
+    target_community_id: input.communityId,
+    target_announcement_id: input.announcementId,
+    pinned: input.pinned,
+  });
+  if (error) {
+    const normalized = error.message.toLowerCase();
+    if (normalized.includes('administrator access')) {
+      throw new Error('Only a community owner or administrator can change pinned notices.');
+    }
+    if (normalized.includes('at most 3 announcements')) {
+      throw new Error('A community can pin at most 3 important notices. Unpin one before adding another.');
+    }
+    if (normalized.includes('too many requests')) {
+      throw new Error('Too many pin changes. Please wait and try again.');
+    }
+    if (normalized.includes('announcement is unavailable')) {
+      throw new Error('This announcement is no longer available.');
+    }
+    throw new Error(error.message);
+  }
+  const result = data?.[0];
+  if (!result) throw new Error('PulseChat could not update this pinned notice. Please try again.');
+  return result;
 }

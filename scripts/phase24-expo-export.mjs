@@ -15,13 +15,14 @@ const isCommunityApprovalScopedOutput = /^dist-phase29-4-[a-z0-9-]+$/i.test(outp
 const isCommunityVerificationScopedOutput = /^dist-phase29-5-[a-z0-9-]+$/i.test(outputDirectory ?? '');
 const isMessageRequestScopedOutput = /^dist-phase29-6-[a-z0-9-]+$/i.test(outputDirectory ?? '');
 const isCommunityAnnouncementScopedOutput = /^dist-phase30-1-[a-z0-9-]+$/i.test(outputDirectory ?? '');
+const isPinnedNoticeScopedOutput = /^dist-phase30-2-[a-z0-9-]+$/i.test(outputDirectory ?? '');
 
 if (!['android', 'web'].includes(platform)
     || (!isLegacyScopedOutput && !isCommunityScopedOutput
       && !isCommunityRequestScopedOutput && !isCommunityApprovalScopedOutput
       && !isCommunityVerificationScopedOutput && !isMessageRequestScopedOutput
-      && !isCommunityAnnouncementScopedOutput)) {
-  process.stderr.write('Usage: node scripts/phase24-expo-export.mjs <android|web> <dist-phase24-*|dist-phase25-*|dist-phase26-*|dist-phase27-4-*|dist-phase27-5-*|dist-phase27-6-*|dist-phase27-7-*|dist-phase27-8-*|dist-phase27-9-*|dist-phase27-10-*|dist-phase27-11-*|dist-phase27-12-*|dist-phase29-2-*|dist-phase29-3-*|dist-phase29-4-*|dist-phase29-5-*|dist-phase29-6-*|dist-phase30-1-* directory>\n');
+      && !isCommunityAnnouncementScopedOutput && !isPinnedNoticeScopedOutput)) {
+  process.stderr.write('Usage: node scripts/phase24-expo-export.mjs <android|web> <dist-phase24-*|dist-phase25-*|dist-phase26-*|dist-phase27-4-*|dist-phase27-5-*|dist-phase27-6-*|dist-phase27-7-*|dist-phase27-8-*|dist-phase27-9-*|dist-phase27-10-*|dist-phase27-11-*|dist-phase27-12-*|dist-phase29-2-*|dist-phase29-3-*|dist-phase29-4-*|dist-phase29-5-*|dist-phase29-6-*|dist-phase30-1-*|dist-phase30-2-* directory>\n');
   process.exit(1);
 }
 

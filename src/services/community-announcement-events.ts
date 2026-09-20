@@ -1,7 +1,9 @@
 export type CommunityAnnouncementEvent = {
   communityId: string;
   announcementId: string;
-  publishedAt: string;
+  changeType: 'created' | 'pin_changed';
+  changedAt: string;
+  isPinned?: boolean;
 };
 
 type Listener = (event: CommunityAnnouncementEvent) => void;

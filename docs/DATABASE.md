@@ -373,3 +373,18 @@ Realtime delivery fails.
 
 Migration: `supabase/migrations/202609200035_phase30_1_community_announcements.sql`  
 Verification: `supabase/phase30_1_verify.sql`
+
+## Phase 30.2 pinned important notices
+
+`public.community_pinned_announcements` stores only community/announcement
+pointers and pin attribution. It does not copy announcement content or store
+recipient/contact data. Direct authenticated table access is revoked.
+
+`list_pinned_community_announcements(community_id)` returns no more than three
+notices to approved members. `set_community_announcement_pinned(...)` is an
+idempotent owner/admin-only operation. It locks the active community row before
+checking capacity, validates same-community ownership, rate-limits changes and
+emits private metadata-only refresh events.
+
+Migration: `supabase/migrations/202609200036_phase30_2_pinned_community_notices.sql`  
+Verification: `supabase/phase30_2_verify.sql`

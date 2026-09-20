@@ -153,18 +153,29 @@ function parseDirectMessageRequestEvent(event: unknown) {
   };
 }
 
-function parseCommunityAnnouncementEvent(event: unknown): CommunityAnnouncementEvent | null {
+function parseCommunityAnnouncementEvent(
+  event: unknown,
+  changeType: CommunityAnnouncementEvent['changeType'],
+): CommunityAnnouncementEvent | null {
   const payload = extractPayload(event);
   if (!payload) return null;
   const communityId = payload.community_id;
   const announcementId = payload.announcement_id;
-  const publishedAt = payload.published_at;
+  const changedAt = changeType === 'created' ? payload.published_at : payload.changed_at;
+  const isPinned = payload.is_pinned;
   if (
     typeof communityId !== 'string'
     || typeof announcementId !== 'string'
-    || typeof publishedAt !== 'string'
+    || typeof changedAt !== 'string'
+    || (changeType === 'pin_changed' && typeof isPinned !== 'boolean')
   ) return null;
-  return { communityId, announcementId, publishedAt };
+  return {
+    communityId,
+    announcementId,
+    changeType,
+    changedAt,
+    ...(changeType === 'pin_changed' ? { isPinned: isPinned as boolean } : {}),
+  };
 }
 
 export function subscribeToUserInbox(userId: string) {
@@ -229,7 +240,11 @@ export function subscribeToUserInbox(userId: string) {
           }
         })
         .on('broadcast', { event: 'community_announcement_created' }, (event: unknown) => {
-          const announcementEvent = parseCommunityAnnouncementEvent(event);
+          const announcementEvent = parseCommunityAnnouncementEvent(event, 'created');
+          if (announcementEvent && !disposed) emitCommunityAnnouncementEvent(announcementEvent);
+        })
+        .on('broadcast', { event: 'community_announcement_pin_changed' }, (event: unknown) => {
+          const announcementEvent = parseCommunityAnnouncementEvent(event, 'pin_changed');
           if (announcementEvent && !disposed) emitCommunityAnnouncementEvent(announcementEvent);
         })
         .on('broadcast', { event: 'direct_message_request_changed' }, (event: unknown) => {

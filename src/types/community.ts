@@ -50,3 +50,9 @@ export type PublishCommunityAnnouncementInput = {
   title: string;
   body: string;
 };
+
+export type PinnedCommunityAnnouncement =
+  Database['public']['Functions']['list_pinned_community_announcements']['Returns'][number];
+
+export type CommunityAnnouncementPinResult =
+  Database['public']['Functions']['set_community_announcement_pinned']['Returns'][number];

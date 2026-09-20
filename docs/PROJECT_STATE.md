@@ -1,7 +1,7 @@
 # PulseChat Project State
 
 ## Current phase
-Phase 30.1 — private community announcement spaces (source complete; live
+Phase 30.2 — pinned important community notices (source complete; live
 Supabase verification and two-account Android evidence pending).
 Phase 27.12 remains the completed calling baseline, while Phase 22–26 owner
 release gates remain independently required.
@@ -45,8 +45,12 @@ release gates remain independently required.
 - Phase 29.5 non-self administrator verification of approved resident unit claims
 - Phase 29.6 five-message first-contact requests with Accept, Decline and Block
 - Phase 30.1 approved-member announcement feed with owner/admin-only publishing
+- Phase 30.2 up to three administrator-controlled pinned important notices
 
 ## Acceptance status
+- Phase 30.2 source implementation and automated QA are complete. Live
+  migration verification and two-account Android pin/unpin evidence remain
+  owner-side acceptance requirements.
 - Phase 30.1 source implementation and automated QA are complete. Live
   migration verification and two-account Android publish/read evidence remain
   owner-side acceptance requirements.

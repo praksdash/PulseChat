@@ -364,6 +364,27 @@ export type Database = {
         };
         Relationships: [];
       };
+      community_pinned_announcements: {
+        Row: {
+          community_id: string;
+          announcement_id: string;
+          pinned_by_user_id: string | null;
+          pinned_at: string;
+        };
+        Insert: {
+          community_id: string;
+          announcement_id: string;
+          pinned_by_user_id?: string | null;
+          pinned_at?: string;
+        };
+        Update: {
+          community_id?: string;
+          announcement_id?: string;
+          pinned_by_user_id?: string | null;
+          pinned_at?: string;
+        };
+        Relationships: [];
+      };
       call_sessions: {
         Row: {
           id: string;
@@ -1357,6 +1378,32 @@ export type Database = {
           announcement_body: string;
         };
         Returns: string;
+      };
+      list_pinned_community_announcements: {
+        Args: { target_community_id: string };
+        Returns: Array<{
+          announcement_id: string;
+          title: string;
+          body: string;
+          author_user_id: string | null;
+          author_display_name: string;
+          author_avatar_path: string | null;
+          published_at: string;
+          pinned_at: string;
+        }>;
+      };
+      set_community_announcement_pinned: {
+        Args: {
+          target_community_id: string;
+          target_announcement_id: string;
+          pinned: boolean;
+        };
+        Returns: Array<{
+          announcement_id: string;
+          is_pinned: boolean;
+          pinned_at: string | null;
+          result_code: 'updated' | 'unchanged';
+        }>;
       };
       list_group_members: {
         Args: { target_conversation_id: string };
