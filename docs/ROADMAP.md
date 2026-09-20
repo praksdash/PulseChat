@@ -54,12 +54,15 @@ blocks; established direct conversations are preserved as accepted. Phase
 by approved members and publishable only by approved owners/administrators.
 Phase 30.2 adds up to three administrator-controlled pinned important notices
 without changing or duplicating announcement content.
+Phase 30.3 adds private structured complaints/service requests: ordinary
+residents see only their own submissions while approved owners/administrators
+receive the community inbox. Items remain immutable `Submitted` records.
 
-See `docs/PHASE30_2_ACCEPTANCE.md`. Phase 30.3 must not begin until the Phase
-30.2 migration is applied, live verification returns all true, the two-account
-pin/unpin flow is tested on Android, and the owner approves the result.
-Structured complaints, comments, attachments, reactions and emergency priority
-remain absent.
+See `docs/PHASE30_3_ACCEPTANCE.md`. Phase 30.4 must not begin until the Phase
+30.3 migration is applied, live verification returns all true, the
+resident/admin privacy flow is tested on Android, and the owner approves the
+result. Status changes, comments, assignments, attachments and public
+visibility remain absent.
 
 ## Approved implementation sequence after Phase 28.4
 

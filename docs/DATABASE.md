@@ -388,3 +388,23 @@ emits private metadata-only refresh events.
 
 Migration: `supabase/migrations/202609200036_phase30_2_pinned_community_notices.sql`  
 Verification: `supabase/phase30_2_verify.sql`
+
+## Phase 30.3 private complaints and service requests
+
+`public.community_service_requests` stores one immutable complaint or service
+request with a bounded category, title, details, authenticated submitter and
+creation time. It stores no phone, login email, status workflow, assignee,
+comment or attachment. Direct authenticated table privileges are revoked.
+
+`submit_community_service_request(...)` requires approved membership, derives
+the submitter from `auth.uid()`, validates the structured fields and applies
+per-minute/day rate limits. `list_community_service_requests(...)` uses bounded
+keyset pagination: an ordinary approved resident receives only their own rows,
+while an approved owner/administrator receives the private community inbox.
+
+Successful creation emits only community/request IDs and creation time to the
+submitter and approved administrators on private user topics. Durable database
+state remains authoritative when Realtime delivery fails.
+
+Migration: `supabase/migrations/202609200037_phase30_3_community_service_requests.sql`  
+Verification: `supabase/phase30_3_verify.sql`

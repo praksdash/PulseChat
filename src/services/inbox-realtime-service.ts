@@ -10,6 +10,10 @@ import {
   type CommunityAnnouncementEvent,
 } from '@/services/community-announcement-events';
 import {
+  emitCommunityServiceRequestEvent,
+  type CommunityServiceRequestEvent,
+} from '@/services/community-service-request-events';
+import {
   emitCommunityIdentityVerificationEvent,
   emitCommunityMembershipEvent,
   type CommunityIdentityVerificationEvent,
@@ -178,6 +182,20 @@ function parseCommunityAnnouncementEvent(
   };
 }
 
+function parseCommunityServiceRequestEvent(event: unknown): CommunityServiceRequestEvent | null {
+  const payload = extractPayload(event);
+  if (!payload) return null;
+  const communityId = payload.community_id;
+  const requestId = payload.request_id;
+  const createdAt = payload.created_at;
+  if (
+    typeof communityId !== 'string'
+    || typeof requestId !== 'string'
+    || typeof createdAt !== 'string'
+  ) return null;
+  return { communityId, requestId, createdAt };
+}
+
 export function subscribeToUserInbox(userId: string) {
   let disposed = false;
   let channel: RealtimeChannel | null = null;
@@ -246,6 +264,10 @@ export function subscribeToUserInbox(userId: string) {
         .on('broadcast', { event: 'community_announcement_pin_changed' }, (event: unknown) => {
           const announcementEvent = parseCommunityAnnouncementEvent(event, 'pin_changed');
           if (announcementEvent && !disposed) emitCommunityAnnouncementEvent(announcementEvent);
+        })
+        .on('broadcast', { event: 'community_service_request_created' }, (event: unknown) => {
+          const requestEvent = parseCommunityServiceRequestEvent(event);
+          if (requestEvent && !disposed) emitCommunityServiceRequestEvent(requestEvent);
         })
         .on('broadcast', { event: 'direct_message_request_changed' }, (event: unknown) => {
           const requestEvent = parseDirectMessageRequestEvent(event);

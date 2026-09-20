@@ -8,6 +8,7 @@ import type {
   CommunityMemberVerificationResult,
   CommunityAnnouncement,
   CommunityAnnouncementPinResult,
+  CommunityServiceRequest,
   CommunityProfile,
   CreateCommunityInput,
   MyCommunityIdentity,
@@ -15,6 +16,7 @@ import type {
   PinnedCommunityAnnouncement,
   PublishCommunityAnnouncementInput,
   RequestCommunityMembershipInput,
+  SubmitCommunityServiceRequestInput,
 } from '@/types/community';
 
 const DEFAULT_COMMUNITY_LIMIT = 20;
@@ -350,4 +352,58 @@ export async function setCommunityAnnouncementPinned(input: {
   const result = data?.[0];
   if (!result) throw new Error('PulseChat could not update this pinned notice. Please try again.');
   return result;
+}
+
+export async function listCommunityServiceRequests(
+  communityId: string,
+  cursor?: Pick<CommunityServiceRequest, 'created_at' | 'request_id'>,
+  limit = 30,
+): Promise<CommunityServiceRequest[]> {
+  const { data, error } = await supabase.rpc('list_community_service_requests', {
+    target_community_id: communityId,
+    before_created_at: cursor?.created_at ?? null,
+    before_request_id: cursor?.request_id ?? null,
+    result_limit: limit,
+  });
+  if (error) {
+    const normalized = error.message.toLowerCase();
+    if (normalized.includes('approved community membership')) {
+      throw new Error('Only approved members can access community requests and complaints.');
+    }
+    throw new Error(error.message);
+  }
+  return data ?? [];
+}
+
+export async function submitCommunityServiceRequest(
+  input: SubmitCommunityServiceRequestInput,
+): Promise<string> {
+  const { data, error } = await supabase.rpc('submit_community_service_request', {
+    target_community_id: input.communityId,
+    request_kind: input.kind,
+    request_category: input.category,
+    request_title: input.title.trim(),
+    request_details: input.details.trim(),
+  });
+  if (error) {
+    const normalized = error.message.toLowerCase();
+    if (normalized.includes('approved community membership')) {
+      throw new Error('Only approved members can submit community requests and complaints.');
+    }
+    if (normalized.includes('request title must contain')) {
+      throw new Error('Title must contain 2 to 120 characters.');
+    }
+    if (normalized.includes('request details must contain')) {
+      throw new Error('Details must contain 1 to 2,000 characters.');
+    }
+    if (normalized.includes('request kind') || normalized.includes('request category')) {
+      throw new Error('Choose a valid request type and category.');
+    }
+    if (normalized.includes('too many requests')) {
+      throw new Error('Too many submissions. Please wait and try again.');
+    }
+    throw new Error(error.message);
+  }
+  if (!data) throw new Error('PulseChat could not submit this item. Please try again.');
+  return data;
 }

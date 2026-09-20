@@ -385,6 +385,39 @@ export type Database = {
         };
         Relationships: [];
       };
+      community_service_requests: {
+        Row: {
+          id: string;
+          community_id: string;
+          submitted_by_user_id: string | null;
+          request_kind: 'complaint' | 'service_request';
+          category: 'maintenance' | 'security' | 'cleanliness' | 'noise' | 'facilities' | 'other';
+          title: string;
+          details: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          community_id: string;
+          submitted_by_user_id?: string | null;
+          request_kind: 'complaint' | 'service_request';
+          category: 'maintenance' | 'security' | 'cleanliness' | 'noise' | 'facilities' | 'other';
+          title: string;
+          details: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          community_id?: string;
+          submitted_by_user_id?: string | null;
+          request_kind?: 'complaint' | 'service_request';
+          category?: 'maintenance' | 'security' | 'cleanliness' | 'noise' | 'facilities' | 'other';
+          title?: string;
+          details?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       call_sessions: {
         Row: {
           id: string;
@@ -1403,6 +1436,36 @@ export type Database = {
           is_pinned: boolean;
           pinned_at: string | null;
           result_code: 'updated' | 'unchanged';
+        }>;
+      };
+      submit_community_service_request: {
+        Args: {
+          target_community_id: string;
+          request_kind: 'complaint' | 'service_request';
+          request_category: 'maintenance' | 'security' | 'cleanliness' | 'noise' | 'facilities' | 'other';
+          request_title: string;
+          request_details: string;
+        };
+        Returns: string;
+      };
+      list_community_service_requests: {
+        Args: {
+          target_community_id: string;
+          before_created_at?: string | null;
+          before_request_id?: string | null;
+          result_limit?: number;
+        };
+        Returns: Array<{
+          request_id: string;
+          request_kind: 'complaint' | 'service_request';
+          category: 'maintenance' | 'security' | 'cleanliness' | 'noise' | 'facilities' | 'other';
+          title: string;
+          details: string;
+          submitted_by_user_id: string | null;
+          submitter_display_name: string;
+          submitter_avatar_path: string | null;
+          is_mine: boolean;
+          created_at: string;
         }>;
       };
       list_group_members: {

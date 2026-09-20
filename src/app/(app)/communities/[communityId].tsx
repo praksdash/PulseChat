@@ -222,6 +222,32 @@ export default function CommunityProfileScreen() {
             />
           </SurfaceCard>
 
+          <SurfaceCard style={styles.adminCard}>
+            <View style={styles.detailRow}>
+              <View style={[styles.codeIcon, { backgroundColor: theme.colors.primarySoft }]}>
+                <AppIcon
+                  name={{ ios: 'wrench.and.screwdriver.fill', android: 'construction', web: 'construction' }}
+                  size={23}
+                  color={theme.colors.primary}
+                />
+              </View>
+              <View style={styles.detailCopy}>
+                <AppText variant="bodyStrong">Requests & complaints</AppText>
+                <AppText variant="caption" tone="secondary">
+                  Submit a private issue. Residents see their own items; administrators see the community inbox.
+                </AppText>
+              </View>
+            </View>
+            <AppButton
+              label="Open requests and complaints"
+              variant="secondary"
+              onPress={() => router.push({
+                pathname: '/communities/[communityId]/service-requests',
+                params: { communityId: community.community_id },
+              })}
+            />
+          </SurfaceCard>
+
           {myIdentity ? (
             <SurfaceCard style={styles.identityStatusCard}>
               <View style={styles.detailRow}>

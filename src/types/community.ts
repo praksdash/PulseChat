@@ -56,3 +56,24 @@ export type PinnedCommunityAnnouncement =
 
 export type CommunityAnnouncementPinResult =
   Database['public']['Functions']['set_community_announcement_pinned']['Returns'][number];
+
+export type CommunityServiceRequestKind = 'complaint' | 'service_request';
+
+export type CommunityServiceRequestCategory =
+  | 'maintenance'
+  | 'security'
+  | 'cleanliness'
+  | 'noise'
+  | 'facilities'
+  | 'other';
+
+export type CommunityServiceRequest =
+  Database['public']['Functions']['list_community_service_requests']['Returns'][number];
+
+export type SubmitCommunityServiceRequestInput = {
+  communityId: string;
+  kind: CommunityServiceRequestKind;
+  category: CommunityServiceRequestCategory;
+  title: string;
+  details: string;
+};
