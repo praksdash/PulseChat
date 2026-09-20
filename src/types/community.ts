@@ -67,6 +67,14 @@ export type CommunityServiceRequestCategory =
   | 'facilities'
   | 'other';
 
+export type CommunityServiceRequestStatus =
+  | 'submitted'
+  | 'acknowledged'
+  | 'in_progress'
+  | 'resolved';
+
+export type CommunityServiceRequestNextStatus = Exclude<CommunityServiceRequestStatus, 'submitted'>;
+
 export type CommunityServiceRequest =
   Database['public']['Functions']['list_community_service_requests']['Returns'][number];
 
@@ -77,3 +85,6 @@ export type SubmitCommunityServiceRequestInput = {
   title: string;
   details: string;
 };
+
+export type CommunityServiceRequestStatusResult =
+  Database['public']['Functions']['set_community_service_request_status']['Returns'][number];

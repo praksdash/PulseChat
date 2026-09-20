@@ -25,6 +25,7 @@ import { subscribeToCommunityServiceRequestEvents } from '@/services/community-s
 import {
   getMyCommunityProfile,
   listCommunityServiceRequests,
+  setCommunityServiceRequestStatus,
   submitCommunityServiceRequest,
 } from '@/services/community-service';
 import { getAuthenticatedRequestError } from '@/services/network-error-service';
@@ -35,6 +36,8 @@ import type {
   CommunityServiceRequest,
   CommunityServiceRequestCategory,
   CommunityServiceRequestKind,
+  CommunityServiceRequestNextStatus,
+  CommunityServiceRequestStatus,
 } from '@/types/community';
 
 const PAGE_SIZE = 30;
@@ -68,6 +71,30 @@ function labelForCategory(category: CommunityServiceRequestCategory) {
   return categories.find((item) => item.value === category)?.label ?? 'Other';
 }
 
+function labelForStatus(status: CommunityServiceRequestStatus) {
+  if (status === 'acknowledged') return 'Acknowledged';
+  if (status === 'in_progress') return 'In progress';
+  if (status === 'resolved') return 'Resolved';
+  return 'Submitted';
+}
+
+function nextStatusOptions(status: CommunityServiceRequestStatus): Array<{
+  value: CommunityServiceRequestNextStatus;
+  label: string;
+}> {
+  if (status === 'submitted') return [
+    { value: 'acknowledged', label: 'Acknowledge' },
+    { value: 'in_progress', label: 'Start progress' },
+    { value: 'resolved', label: 'Mark resolved' },
+  ];
+  if (status === 'acknowledged') return [
+    { value: 'in_progress', label: 'Start progress' },
+    { value: 'resolved', label: 'Mark resolved' },
+  ];
+  if (status === 'in_progress') return [{ value: 'resolved', label: 'Mark resolved' }];
+  return [];
+}
+
 export default function CommunityServiceRequestsScreen() {
   const theme = useAppTheme();
   const params = useLocalSearchParams<{ communityId?: string | string[] }>();
@@ -82,9 +109,12 @@ export default function CommunityServiceRequestsScreen() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [busyStatusId, setBusyStatusId] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [statusError, setStatusError] = useState<string | null>(null);
+  const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const isAdministrator = community?.my_role === 'owner' || community?.my_role === 'admin';
@@ -175,6 +205,32 @@ export default function CommunityServiceRequestsScreen() {
         : 'PulseChat could not submit this item. Please try again.');
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const changeStatus = async (
+    item: CommunityServiceRequest,
+    status: CommunityServiceRequestNextStatus,
+  ) => {
+    if (!communityId || !isAdministrator || busyStatusId) return;
+    setBusyStatusId(`${item.request_id}:${status}`);
+    setStatusError(null);
+    setStatusNotice(null);
+    try {
+      const result = await setCommunityServiceRequestStatus({
+        communityId,
+        requestId: item.request_id,
+        expectedVersion: item.status_version,
+        status,
+      });
+      setStatusNotice(`Request marked ${labelForStatus(result.status ?? status).toLowerCase()}.`);
+      await loadRequests(true);
+    } catch (statusFailure) {
+      setStatusError(statusFailure instanceof Error
+        ? statusFailure.message
+        : 'PulseChat could not update this status. Please try again.');
+    } finally {
+      setBusyStatusId(null);
     }
   };
 
@@ -352,9 +408,26 @@ export default function CommunityServiceRequestsScreen() {
                 {isAdministrator ? 'Community inbox' : 'Your submissions'}
               </AppText>
               <AppText variant="caption" tone="secondary">
-                Newest first · status updates arrive in Phase 30.4
+                Newest first · pull down to refresh status
               </AppText>
             </View>
+
+            {statusError ? (
+              <View
+                accessibilityRole="alert"
+                accessibilityLiveRegion="assertive"
+                style={[styles.messageBox, { backgroundColor: theme.colors.surfaceMuted }]}>
+                <AppText variant="caption" tone="danger">{statusError}</AppText>
+              </View>
+            ) : null}
+
+            {statusNotice ? (
+              <View
+                accessibilityLiveRegion="polite"
+                style={[styles.messageBox, { backgroundColor: theme.colors.surfaceMuted }]}>
+                <AppText variant="caption" tone="success">{statusNotice}</AppText>
+              </View>
+            ) : null}
 
             {error ? (
               <View
@@ -390,7 +463,7 @@ export default function CommunityServiceRequestsScreen() {
                     </AppText>
                   </View>
                   <View style={[styles.statusBadge, { backgroundColor: theme.colors.primarySoft }]}>
-                    <AppText variant="micro" tone="primary">Submitted</AppText>
+                    <AppText variant="micro" tone="primary">{labelForStatus(item.status)}</AppText>
                   </View>
                 </View>
                 <View style={styles.metadataRow}>
@@ -400,6 +473,24 @@ export default function CommunityServiceRequestsScreen() {
                 </View>
                 <AppText variant="subheading" selectable>{item.title}</AppText>
                 <AppText variant="body" selectable>{item.details}</AppText>
+                <AppText variant="micro" tone="tertiary">
+                  Status updated {formatRequestDate(item.status_changed_at)}
+                </AppText>
+                {isAdministrator && nextStatusOptions(item.status).length ? (
+                  <View style={styles.statusActions}>
+                    <AppText variant="captionStrong">Update status</AppText>
+                    {nextStatusOptions(item.status).map((option) => (
+                      <AppButton
+                        key={option.value}
+                        label={option.label}
+                        variant="secondary"
+                        loading={busyStatusId === `${item.request_id}:${option.value}`}
+                        disabled={busyStatusId !== null}
+                        onPress={() => void changeStatus(item, option.value)}
+                      />
+                    ))}
+                  </View>
+                ) : null}
               </SurfaceCard>
             ))}
 
@@ -473,4 +564,5 @@ const styles = StyleSheet.create({
   authorCopy: { flex: 1, gap: 1 },
   statusBadge: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
   metadataRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  statusActions: { gap: 8, paddingTop: 4 },
 });

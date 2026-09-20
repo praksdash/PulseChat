@@ -1,8 +1,20 @@
-export type CommunityServiceRequestEvent = {
-  communityId: string;
-  requestId: string;
-  createdAt: string;
-};
+import type { CommunityServiceRequestStatus } from '@/types/community';
+
+export type CommunityServiceRequestEvent =
+  | {
+    changeType: 'created';
+    communityId: string;
+    requestId: string;
+    changedAt: string;
+  }
+  | {
+    changeType: 'status_changed';
+    communityId: string;
+    requestId: string;
+    status: CommunityServiceRequestStatus;
+    statusVersion: number;
+    changedAt: string;
+  };
 
 type Listener = (event: CommunityServiceRequestEvent) => void;
 const listeners = new Set<Listener>();

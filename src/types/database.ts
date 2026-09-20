@@ -394,6 +394,10 @@ export type Database = {
           category: 'maintenance' | 'security' | 'cleanliness' | 'noise' | 'facilities' | 'other';
           title: string;
           details: string;
+          status: 'submitted' | 'acknowledged' | 'in_progress' | 'resolved';
+          status_version: number;
+          status_changed_at: string;
+          status_changed_by_user_id: string | null;
           created_at: string;
         };
         Insert: {
@@ -404,6 +408,10 @@ export type Database = {
           category: 'maintenance' | 'security' | 'cleanliness' | 'noise' | 'facilities' | 'other';
           title: string;
           details: string;
+          status?: 'submitted' | 'acknowledged' | 'in_progress' | 'resolved';
+          status_version?: number;
+          status_changed_at?: string;
+          status_changed_by_user_id?: string | null;
           created_at?: string;
         };
         Update: {
@@ -414,6 +422,10 @@ export type Database = {
           category?: 'maintenance' | 'security' | 'cleanliness' | 'noise' | 'facilities' | 'other';
           title?: string;
           details?: string;
+          status?: 'submitted' | 'acknowledged' | 'in_progress' | 'resolved';
+          status_version?: number;
+          status_changed_at?: string;
+          status_changed_by_user_id?: string | null;
           created_at?: string;
         };
         Relationships: [];
@@ -1465,7 +1477,25 @@ export type Database = {
           submitter_display_name: string;
           submitter_avatar_path: string | null;
           is_mine: boolean;
+          status: 'submitted' | 'acknowledged' | 'in_progress' | 'resolved';
+          status_version: number;
+          status_changed_at: string;
           created_at: string;
+        }>;
+      };
+      set_community_service_request_status: {
+        Args: {
+          target_community_id: string;
+          target_request_id: string;
+          expected_status_version: number;
+          requested_status: 'acknowledged' | 'in_progress' | 'resolved';
+        };
+        Returns: Array<{
+          request_id: string;
+          status: 'submitted' | 'acknowledged' | 'in_progress' | 'resolved' | null;
+          status_version: number | null;
+          status_changed_at: string | null;
+          result_code: 'updated' | 'unchanged' | 'stale' | 'unavailable';
         }>;
       };
       list_group_members: {

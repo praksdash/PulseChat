@@ -57,12 +57,15 @@ without changing or duplicating announcement content.
 Phase 30.3 adds private structured complaints/service requests: ordinary
 residents see only their own submissions while approved owners/administrators
 receive the community inbox. Items remain immutable `Submitted` records.
+Phase 30.4 adds monotonic, version-safe administrator status changes through
+`Submitted`, `Acknowledged`, `In progress`, and `Resolved`, visible to the
+submitting resident without exposing the item to other residents.
 
-See `docs/PHASE30_3_ACCEPTANCE.md`. Phase 30.4 must not begin until the Phase
-30.3 migration is applied, live verification returns all true, the
-resident/admin privacy flow is tested on Android, and the owner approves the
-result. Status changes, comments, assignments, attachments and public
-visibility remain absent.
+See `docs/PHASE30_4_ACCEPTANCE.md`. Phase 30.5 must not begin until the Phase
+30.4 migration is applied, live verification returns all true, the
+resident/admin status flow is tested on Android, and the owner approves the
+result. Comments, assignment, attachments, reopening and public visibility
+remain absent.
 
 ## Approved implementation sequence after Phase 28.4
 

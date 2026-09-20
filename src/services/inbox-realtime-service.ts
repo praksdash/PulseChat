@@ -193,7 +193,33 @@ function parseCommunityServiceRequestEvent(event: unknown): CommunityServiceRequ
     || typeof requestId !== 'string'
     || typeof createdAt !== 'string'
   ) return null;
-  return { communityId, requestId, createdAt };
+  return { changeType: 'created', communityId, requestId, changedAt: createdAt };
+}
+
+function parseCommunityServiceRequestStatusEvent(event: unknown): CommunityServiceRequestEvent | null {
+  const payload = extractPayload(event);
+  if (!payload) return null;
+  const communityId = payload.community_id;
+  const requestId = payload.request_id;
+  const status = payload.status;
+  const statusVersion = payload.status_version;
+  const changedAt = payload.changed_at;
+  if (
+    typeof communityId !== 'string'
+    || typeof requestId !== 'string'
+    || !['submitted', 'acknowledged', 'in_progress', 'resolved'].includes(String(status))
+    || typeof statusVersion !== 'number'
+    || !Number.isSafeInteger(statusVersion)
+    || typeof changedAt !== 'string'
+  ) return null;
+  return {
+    changeType: 'status_changed',
+    communityId,
+    requestId,
+    status: status as 'submitted' | 'acknowledged' | 'in_progress' | 'resolved',
+    statusVersion,
+    changedAt,
+  };
 }
 
 export function subscribeToUserInbox(userId: string) {
@@ -267,6 +293,10 @@ export function subscribeToUserInbox(userId: string) {
         })
         .on('broadcast', { event: 'community_service_request_created' }, (event: unknown) => {
           const requestEvent = parseCommunityServiceRequestEvent(event);
+          if (requestEvent && !disposed) emitCommunityServiceRequestEvent(requestEvent);
+        })
+        .on('broadcast', { event: 'community_service_request_status_changed' }, (event: unknown) => {
+          const requestEvent = parseCommunityServiceRequestStatusEvent(event);
           if (requestEvent && !disposed) emitCommunityServiceRequestEvent(requestEvent);
         })
         .on('broadcast', { event: 'direct_message_request_changed' }, (event: unknown) => {

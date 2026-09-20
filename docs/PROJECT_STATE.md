@@ -1,8 +1,8 @@
 # PulseChat Project State
 
 ## Current phase
-Phase 30.3 — private structured complaints and service requests (source
-complete; live Supabase verification and two-account Android evidence pending).
+Phase 30.4 — version-safe complaint and request status tracking (source
+complete; live Supabase verification and multi-account Android evidence pending).
 Phase 27.12 remains the completed calling baseline, while Phase 22–26 owner
 release gates remain independently required.
 
@@ -47,8 +47,12 @@ release gates remain independently required.
 - Phase 30.1 approved-member announcement feed with owner/admin-only publishing
 - Phase 30.2 up to three administrator-controlled pinned important notices
 - Phase 30.3 private resident complaints/service requests with an administrator inbox
+- Phase 30.4 administrator-controlled Submitted/Acknowledged/In progress/Resolved tracking
 
 ## Acceptance status
+- Phase 30.4 source implementation and automated QA are complete. Live
+  migration verification and multi-account Android status evidence remain
+  owner-side acceptance requirements.
 - Phase 30.3 source implementation and automated QA are complete. Live
   migration verification and multi-account Android privacy evidence remain
   owner-side acceptance requirements.
@@ -389,6 +393,6 @@ path, complete the isolated database/private-Storage restore drill, then finish
 `docs/PHASE26_ACCEPTANCE.md`.
 
 ## Next task
-Apply and verify Phase 30.3, complete its resident/admin Android privacy flow,
-and obtain owner approval. Phase 30.4 status tracking must not begin before
-that gate. Existing Phase 22–26 owner release gates remain independently required.
+Apply and verify Phase 30.4, complete its resident/admin Android status flow,
+and obtain owner approval. Phase 30.5 polls must not begin before that gate.
+Existing Phase 22–26 owner release gates remain independently required.

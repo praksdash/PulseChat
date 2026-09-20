@@ -408,3 +408,22 @@ state remains authoritative when Realtime delivery fails.
 
 Migration: `supabase/migrations/202609200037_phase30_3_community_service_requests.sql`  
 Verification: `supabase/phase30_3_verify.sql`
+
+## Phase 30.4 complaint and request status tracking
+
+`public.community_service_requests` gains current `status`, monotonic
+`status_version`, change time and authenticated administrator attribution. A
+trigger preserves immutable request content and enforces only forward movement
+from `submitted` through `acknowledged`, `in_progress`, and `resolved`.
+
+`set_community_service_request_status(...)` requires an approved owner/admin,
+locks the target row, checks the caller's expected version, rate-limits the
+actor and advances exactly one version. The existing private listing adds the
+current status fields without changing resident/admin visibility boundaries.
+
+Successful changes emit only request/community IDs, status, version and change
+time to the submitter and approved administrators on private user topics.
+Durable database state remains authoritative when Realtime delivery fails.
+
+Migration: `supabase/migrations/202609200038_phase30_4_community_request_status.sql`  
+Verification: `supabase/phase30_4_verify.sql`

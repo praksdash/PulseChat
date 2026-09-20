@@ -9,6 +9,8 @@ import type {
   CommunityAnnouncement,
   CommunityAnnouncementPinResult,
   CommunityServiceRequest,
+  CommunityServiceRequestNextStatus,
+  CommunityServiceRequestStatusResult,
   CommunityProfile,
   CreateCommunityInput,
   MyCommunityIdentity,
@@ -406,4 +408,39 @@ export async function submitCommunityServiceRequest(
   }
   if (!data) throw new Error('PulseChat could not submit this item. Please try again.');
   return data;
+}
+
+export async function setCommunityServiceRequestStatus(input: {
+  communityId: string;
+  requestId: string;
+  expectedVersion: number;
+  status: CommunityServiceRequestNextStatus;
+}): Promise<CommunityServiceRequestStatusResult> {
+  const { data, error } = await supabase.rpc('set_community_service_request_status', {
+    target_community_id: input.communityId,
+    target_request_id: input.requestId,
+    expected_status_version: input.expectedVersion,
+    requested_status: input.status,
+  });
+  if (error) {
+    const normalized = error.message.toLowerCase();
+    if (normalized.includes('administrator access')) {
+      throw new Error('Only a community owner or administrator can update request status.');
+    }
+    if (normalized.includes('invalid community request status transition')) {
+      throw new Error('That status change is not allowed. Refresh the inbox and try again.');
+    }
+    if (normalized.includes('too many requests')) {
+      throw new Error('Too many status changes. Please wait and try again.');
+    }
+    throw new Error(error.message);
+  }
+  const result = data?.[0];
+  if (!result || result.result_code === 'unavailable') {
+    throw new Error('This community request is no longer available.');
+  }
+  if (result.result_code === 'stale') {
+    throw new Error('This status changed since it was loaded. Refresh before trying again.');
+  }
+  return result;
 }
