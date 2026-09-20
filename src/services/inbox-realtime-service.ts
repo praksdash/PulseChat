@@ -14,6 +14,10 @@ import {
   type CommunityServiceRequestEvent,
 } from '@/services/community-service-request-events';
 import {
+  emitCommunityPollEvent,
+  type CommunityPollEvent,
+} from '@/services/community-poll-events';
+import {
   emitCommunityIdentityVerificationEvent,
   emitCommunityMembershipEvent,
   type CommunityIdentityVerificationEvent,
@@ -222,6 +226,23 @@ function parseCommunityServiceRequestStatusEvent(event: unknown): CommunityServi
   };
 }
 
+function parseCommunityPollEvent(
+  event: unknown,
+  changeType: CommunityPollEvent['changeType'],
+): CommunityPollEvent | null {
+  const payload = extractPayload(event);
+  if (!payload) return null;
+  const communityId = payload.community_id;
+  const pollId = payload.poll_id;
+  const changedAt = payload.changed_at;
+  if (
+    typeof communityId !== 'string'
+    || typeof pollId !== 'string'
+    || typeof changedAt !== 'string'
+  ) return null;
+  return { communityId, pollId, changeType, changedAt };
+}
+
 export function subscribeToUserInbox(userId: string) {
   let disposed = false;
   let channel: RealtimeChannel | null = null;
@@ -298,6 +319,14 @@ export function subscribeToUserInbox(userId: string) {
         .on('broadcast', { event: 'community_service_request_status_changed' }, (event: unknown) => {
           const requestEvent = parseCommunityServiceRequestStatusEvent(event);
           if (requestEvent && !disposed) emitCommunityServiceRequestEvent(requestEvent);
+        })
+        .on('broadcast', { event: 'community_poll_created' }, (event: unknown) => {
+          const pollEvent = parseCommunityPollEvent(event, 'created');
+          if (pollEvent && !disposed) emitCommunityPollEvent(pollEvent);
+        })
+        .on('broadcast', { event: 'community_poll_vote_recorded' }, (event: unknown) => {
+          const pollEvent = parseCommunityPollEvent(event, 'vote_recorded');
+          if (pollEvent && !disposed) emitCommunityPollEvent(pollEvent);
         })
         .on('broadcast', { event: 'direct_message_request_changed' }, (event: unknown) => {
           const requestEvent = parseDirectMessageRequestEvent(event);

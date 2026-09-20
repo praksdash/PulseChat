@@ -88,3 +88,33 @@ export type SubmitCommunityServiceRequestInput = {
 
 export type CommunityServiceRequestStatusResult =
   Database['public']['Functions']['set_community_service_request_status']['Returns'][number];
+
+export type CommunityPollRow =
+  Database['public']['Functions']['list_community_polls']['Returns'][number];
+
+export type CommunityPollOption = {
+  id: string;
+  label: string;
+  position: number;
+  voteCount: number;
+};
+
+export type CommunityPoll = {
+  pollId: string;
+  question: string;
+  createdByUserId: string | null;
+  creatorDisplayName: string;
+  createdAt: string;
+  options: CommunityPollOption[];
+  totalVotes: number;
+  myOptionId: string | null;
+};
+
+export type CreateCommunityPollInput = {
+  communityId: string;
+  question: string;
+  options: string[];
+};
+
+export type CommunityPollVoteResult =
+  Database['public']['Functions']['vote_in_community_poll']['Returns'][number];

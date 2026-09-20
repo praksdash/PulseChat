@@ -430,6 +430,72 @@ export type Database = {
         };
         Relationships: [];
       };
+      community_polls: {
+        Row: {
+          id: string;
+          community_id: string;
+          created_by_user_id: string | null;
+          question: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          community_id: string;
+          created_by_user_id?: string | null;
+          question: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          community_id?: string;
+          created_by_user_id?: string | null;
+          question?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      community_poll_options: {
+        Row: {
+          id: string;
+          poll_id: string;
+          position: number;
+          label: string;
+        };
+        Insert: {
+          id?: string;
+          poll_id: string;
+          position: number;
+          label: string;
+        };
+        Update: {
+          id?: string;
+          poll_id?: string;
+          position?: number;
+          label?: string;
+        };
+        Relationships: [];
+      };
+      community_poll_votes: {
+        Row: {
+          poll_id: string;
+          user_id: string;
+          option_id: string;
+          created_at: string;
+        };
+        Insert: {
+          poll_id: string;
+          user_id: string;
+          option_id: string;
+          created_at?: string;
+        };
+        Update: {
+          poll_id?: string;
+          user_id?: string;
+          option_id?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       call_sessions: {
         Row: {
           id: string;
@@ -1496,6 +1562,47 @@ export type Database = {
           status_version: number | null;
           status_changed_at: string | null;
           result_code: 'updated' | 'unchanged' | 'stale' | 'unavailable';
+        }>;
+      };
+      create_community_poll: {
+        Args: {
+          target_community_id: string;
+          poll_question: string;
+          poll_options: string[];
+        };
+        Returns: string;
+      };
+      vote_in_community_poll: {
+        Args: {
+          target_community_id: string;
+          target_poll_id: string;
+          target_option_id: string;
+        };
+        Returns: Array<{
+          poll_id: string;
+          selected_option_id: string | null;
+          result_code: 'recorded' | 'already_voted' | 'unavailable';
+        }>;
+      };
+      list_community_polls: {
+        Args: {
+          target_community_id: string;
+          before_created_at?: string | null;
+          before_poll_id?: string | null;
+          result_limit?: number;
+        };
+        Returns: Array<{
+          poll_id: string;
+          question: string;
+          created_by_user_id: string | null;
+          creator_display_name: string;
+          created_at: string;
+          option_id: string;
+          option_label: string;
+          option_position: number;
+          vote_count: number;
+          total_votes: number;
+          my_option_id: string | null;
         }>;
       };
       list_group_members: {

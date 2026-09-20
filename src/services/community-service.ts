@@ -8,11 +8,15 @@ import type {
   CommunityMemberVerificationResult,
   CommunityAnnouncement,
   CommunityAnnouncementPinResult,
+  CommunityPoll,
+  CommunityPollRow,
+  CommunityPollVoteResult,
   CommunityServiceRequest,
   CommunityServiceRequestNextStatus,
   CommunityServiceRequestStatusResult,
   CommunityProfile,
   CreateCommunityInput,
+  CreateCommunityPollInput,
   MyCommunityIdentity,
   PendingCommunityMembershipRequest,
   PinnedCommunityAnnouncement,
@@ -441,6 +445,113 @@ export async function setCommunityServiceRequestStatus(input: {
   }
   if (result.result_code === 'stale') {
     throw new Error('This status changed since it was loaded. Refresh before trying again.');
+  }
+  return result;
+}
+
+export async function listCommunityPolls(
+  communityId: string,
+  cursor?: Pick<CommunityPoll, 'createdAt' | 'pollId'>,
+  limit = 20,
+): Promise<CommunityPoll[]> {
+  const { data, error } = await supabase.rpc('list_community_polls', {
+    target_community_id: communityId,
+    before_created_at: cursor?.createdAt ?? null,
+    before_poll_id: cursor?.pollId ?? null,
+    result_limit: limit,
+  });
+  if (error) {
+    const normalized = error.message.toLowerCase();
+    if (normalized.includes('approved community membership')) {
+      throw new Error('Only approved members can access community polls.');
+    }
+    throw new Error(error.message);
+  }
+
+  const polls = new Map<string, CommunityPoll>();
+  for (const row of (data ?? []) as CommunityPollRow[]) {
+    let poll = polls.get(row.poll_id);
+    if (!poll) {
+      poll = {
+        pollId: row.poll_id,
+        question: row.question,
+        createdByUserId: row.created_by_user_id,
+        creatorDisplayName: row.creator_display_name,
+        createdAt: row.created_at,
+        options: [],
+        totalVotes: Number(row.total_votes),
+        myOptionId: row.my_option_id,
+      };
+      polls.set(row.poll_id, poll);
+    }
+    poll.options.push({
+      id: row.option_id,
+      label: row.option_label,
+      position: row.option_position,
+      voteCount: Number(row.vote_count),
+    });
+  }
+  return [...polls.values()].map((poll) => ({
+    ...poll,
+    options: [...poll.options].sort((left, right) => left.position - right.position),
+  }));
+}
+
+export async function createCommunityPoll(input: CreateCommunityPollInput): Promise<string> {
+  const { data, error } = await supabase.rpc('create_community_poll', {
+    target_community_id: input.communityId,
+    poll_question: input.question.trim(),
+    poll_options: input.options.map((option) => option.trim()),
+  });
+  if (error) {
+    const normalized = error.message.toLowerCase();
+    if (normalized.includes('administrator access')) {
+      throw new Error('Only a community owner or administrator can create polls.');
+    }
+    if (normalized.includes('poll question')) {
+      throw new Error('Poll question must contain 5 to 200 characters.');
+    }
+    if (normalized.includes('between 2 and 6')) {
+      throw new Error('Add between 2 and 6 poll options.');
+    }
+    if (normalized.includes('poll option')) {
+      throw new Error('Each poll option must contain 1 to 100 characters.');
+    }
+    if (normalized.includes('unique')) {
+      throw new Error('Poll options must be different from each other.');
+    }
+    if (normalized.includes('too many requests')) {
+      throw new Error('Too many polls were created. Please wait and try again.');
+    }
+    throw new Error(error.message);
+  }
+  if (!data) throw new Error('PulseChat could not create this poll. Please try again.');
+  return data;
+}
+
+export async function voteInCommunityPoll(input: {
+  communityId: string;
+  pollId: string;
+  optionId: string;
+}): Promise<CommunityPollVoteResult> {
+  const { data, error } = await supabase.rpc('vote_in_community_poll', {
+    target_community_id: input.communityId,
+    target_poll_id: input.pollId,
+    target_option_id: input.optionId,
+  });
+  if (error) {
+    const normalized = error.message.toLowerCase();
+    if (normalized.includes('approved community membership')) {
+      throw new Error('Only approved members can vote in community polls.');
+    }
+    if (normalized.includes('too many requests')) {
+      throw new Error('Too many vote attempts. Please wait and try again.');
+    }
+    throw new Error(error.message);
+  }
+  const result = data?.[0];
+  if (!result || result.result_code === 'unavailable') {
+    throw new Error('This poll or option is no longer available.');
   }
   return result;
 }

@@ -427,3 +427,25 @@ Durable database state remains authoritative when Realtime delivery fails.
 
 Migration: `supabase/migrations/202609200038_phase30_4_community_request_status.sql`  
 Verification: `supabase/phase30_4_verify.sql`
+
+## Phase 30.5 private community polls
+
+`public.community_polls` stores an immutable bounded question and administrator
+creator. `public.community_poll_options` stores two to six ordered choices.
+`public.community_poll_votes` uses `(poll_id, user_id)` as its primary key and a
+composite foreign key to ensure the chosen option belongs to that poll.
+
+`create_community_poll(...)` is owner/admin-only and rate-limited.
+`vote_in_community_poll(...)` derives the approved member from `auth.uid()` and
+uses conflict-safe insertion so a recorded choice cannot be changed.
+`list_community_polls(...)` uses bounded poll-level keyset pagination and
+returns aggregate option/total counts plus only the caller's own selected
+option. It never projects voter identities. Direct authenticated access to all
+three tables is revoked.
+
+Successful creation and voting emit only community ID, poll ID, and timestamp
+to approved members on private user topics. Questions, choices and voter IDs
+are not broadcast; durable database state remains authoritative.
+
+Migration: `supabase/migrations/202609200039_phase30_5_community_polls.sql`  
+Verification: `supabase/phase30_5_verify.sql`

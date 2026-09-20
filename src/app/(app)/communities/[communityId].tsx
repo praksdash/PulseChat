@@ -1,4 +1,4 @@
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -245,6 +245,32 @@ export default function CommunityProfileScreen() {
                 pathname: '/communities/[communityId]/service-requests',
                 params: { communityId: community.community_id },
               })}
+            />
+          </SurfaceCard>
+
+          <SurfaceCard style={styles.adminCard}>
+            <View style={styles.detailRow}>
+              <View style={[styles.codeIcon, { backgroundColor: theme.colors.primarySoft }]}>
+                <AppIcon
+                  name={{ ios: 'chart.bar.fill', android: 'poll', web: 'poll' }}
+                  size={23}
+                  color={theme.colors.primary}
+                />
+              </View>
+              <View style={styles.detailCopy}>
+                <AppText variant="bodyStrong">Community polls</AppText>
+                <AppText variant="caption" tone="secondary">
+                  Vote once in administrator-created polls and see aggregate community results.
+                </AppText>
+              </View>
+            </View>
+            <AppButton
+              label="Open community polls"
+              variant="secondary"
+              onPress={() => router.push({
+                pathname: '/communities/[communityId]/polls',
+                params: { communityId: community.community_id },
+              } as unknown as Href)}
             />
           </SurfaceCard>
 

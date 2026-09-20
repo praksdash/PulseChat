@@ -190,6 +190,19 @@ export async function applyCommunityServiceRequestStatusMigration(database) {
   await database.exec(migration);
 }
 
+export async function applyCommunityPollMigration(database) {
+  await applyCommunityServiceRequestStatusMigration(database);
+  await database.exec('reset role');
+  const migration = await fs.readFile(
+    new URL(
+      '../../supabase/migrations/202609200039_phase30_5_community_polls.sql',
+      import.meta.url,
+    ),
+    'utf8',
+  );
+  await database.exec(migration);
+}
+
 export async function asCommunityUser(database, userId, role = 'authenticated') {
   await database.exec('reset role');
   await database.query("select set_config('request.jwt.claim.sub', $1, false)", [userId ?? '']);
