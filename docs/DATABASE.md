@@ -356,3 +356,20 @@ Decline does not create a user block; Block reuses `public.blocked_users`.
 
 Migration: `supabase/migrations/202609190034_phase29_6_direct_message_requests.sql`  
 Verification: `supabase/phase29_6_verify.sql`
+
+## Phase 30.1 private community announcements
+
+`public.community_announcements` stores immutable bounded plain-text titles and
+bodies attributed to the publishing administrator. Direct authenticated table
+access is revoked. It stores no member contacts, comments, reactions,
+attachments, read receipts or recipient lists.
+
+`list_community_announcements(...)` requires approved membership and returns a
+bounded keyset-paginated newest-first feed. `publish_community_announcement(...)`
+derives the actor from `auth.uid()`, requires an approved owner/administrator,
+validates and rate-limits the publication, then emits private metadata-only
+refresh events to approved members. Durable rows remain authoritative if
+Realtime delivery fails.
+
+Migration: `supabase/migrations/202609200035_phase30_1_community_announcements.sql`  
+Verification: `supabase/phase30_1_verify.sql`

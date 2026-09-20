@@ -49,13 +49,15 @@ community-confirmed building/unit verification for approved residents, with
 non-self, version-safe administrator decisions and the resident's own badge.
 Phase 29.6 adds a cross-cutting first-contact safety gate: new direct contacts
 receive five short introductions before the recipient accepts, declines, or
-blocks; established direct conversations are preserved as accepted.
+blocks; established direct conversations are preserved as accepted. Phase
+30.1 adds one private official-announcement feed per active community, readable
+by approved members and publishable only by approved owners/administrators.
 
-See `docs/PHASE29_6_ACCEPTANCE.md`. Phase 30.1 must not begin until the Phase
-29.6 migration is applied, live verification returns all true, the full
-accept/decline/block flow is tested across Android accounts, and the owner
-approves the result. Government-ID upload, ordinary-member directories and
-wider community communication remain absent.
+See `docs/PHASE30_1_ACCEPTANCE.md`. Phase 30.2 must not begin until the Phase
+30.1 migration is applied, live verification returns all true, the two-account
+publish/read flow is tested on Android, and the owner approves the result.
+Pinned notices, comments, attachments, reactions and emergency priority remain
+absent.
 
 ## Approved implementation sequence after Phase 28.4
 

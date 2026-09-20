@@ -337,6 +337,33 @@ export type Database = {
         };
         Relationships: [];
       };
+      community_announcements: {
+        Row: {
+          id: string;
+          community_id: string;
+          author_user_id: string | null;
+          title: string;
+          body: string;
+          published_at: string;
+        };
+        Insert: {
+          id?: string;
+          community_id: string;
+          author_user_id?: string | null;
+          title: string;
+          body: string;
+          published_at?: string;
+        };
+        Update: {
+          id?: string;
+          community_id?: string;
+          author_user_id?: string | null;
+          title?: string;
+          body?: string;
+          published_at?: string;
+        };
+        Relationships: [];
+      };
       call_sessions: {
         Row: {
           id: string;
@@ -1305,6 +1332,31 @@ export type Database = {
           verification_version: number | null;
           result_code: 'updated' | 'unchanged' | 'stale' | 'unavailable';
         }>;
+      };
+      list_community_announcements: {
+        Args: {
+          target_community_id: string;
+          before_published_at?: string | null;
+          before_announcement_id?: string | null;
+          result_limit?: number;
+        };
+        Returns: Array<{
+          announcement_id: string;
+          title: string;
+          body: string;
+          author_user_id: string | null;
+          author_display_name: string;
+          author_avatar_path: string | null;
+          published_at: string;
+        }>;
+      };
+      publish_community_announcement: {
+        Args: {
+          target_community_id: string;
+          announcement_title: string;
+          announcement_body: string;
+        };
+        Returns: string;
       };
       list_group_members: {
         Args: { target_conversation_id: string };

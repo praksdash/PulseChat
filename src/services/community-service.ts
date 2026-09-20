@@ -6,10 +6,12 @@ import type {
   CommunityMembershipDecisionResult,
   CommunityMemberVerification,
   CommunityMemberVerificationResult,
+  CommunityAnnouncement,
   CommunityProfile,
   CreateCommunityInput,
   MyCommunityIdentity,
   PendingCommunityMembershipRequest,
+  PublishCommunityAnnouncementInput,
   RequestCommunityMembershipInput,
 } from '@/types/community';
 
@@ -251,4 +253,53 @@ export async function setCommunityMemberVerification(input: {
     throw new Error('This verification changed since it was loaded. Refresh before deciding.');
   }
   return result;
+}
+
+export async function listCommunityAnnouncements(
+  communityId: string,
+  cursor?: Pick<CommunityAnnouncement, 'published_at' | 'announcement_id'>,
+  limit = 30,
+): Promise<CommunityAnnouncement[]> {
+  const { data, error } = await supabase.rpc('list_community_announcements', {
+    target_community_id: communityId,
+    before_published_at: cursor?.published_at ?? null,
+    before_announcement_id: cursor?.announcement_id ?? null,
+    result_limit: limit,
+  });
+  if (error) {
+    const normalized = error.message.toLowerCase();
+    if (normalized.includes('approved community membership')) {
+      throw new Error('Only approved members can read community announcements.');
+    }
+    throw new Error(error.message);
+  }
+  return data ?? [];
+}
+
+export async function publishCommunityAnnouncement(
+  input: PublishCommunityAnnouncementInput,
+): Promise<string> {
+  const { data, error } = await supabase.rpc('publish_community_announcement', {
+    target_community_id: input.communityId,
+    announcement_title: input.title.trim(),
+    announcement_body: input.body.trim(),
+  });
+  if (error) {
+    const normalized = error.message.toLowerCase();
+    if (normalized.includes('administrator access')) {
+      throw new Error('Only a community owner or administrator can publish announcements.');
+    }
+    if (normalized.includes('title must contain')) {
+      throw new Error('Announcement title must contain 2 to 120 characters.');
+    }
+    if (normalized.includes('body must contain')) {
+      throw new Error('Announcement message must contain 1 to 2,000 characters.');
+    }
+    if (normalized.includes('too many requests')) {
+      throw new Error('Too many announcements were published. Please wait and try again.');
+    }
+    throw new Error(error.message);
+  }
+  if (!data) throw new Error('PulseChat could not publish this announcement. Please try again.');
+  return data;
 }

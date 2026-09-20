@@ -197,6 +197,31 @@ export default function CommunityProfileScreen() {
             </View>
           </SurfaceCard>
 
+          <SurfaceCard style={styles.adminCard}>
+            <View style={styles.detailRow}>
+              <View style={[styles.codeIcon, { backgroundColor: theme.colors.primarySoft }]}>
+                <AppIcon
+                  name={{ ios: 'megaphone.fill', android: 'campaign', web: 'campaign' }}
+                  size={23}
+                  color={theme.colors.primary}
+                />
+              </View>
+              <View style={styles.detailCopy}>
+                <AppText variant="bodyStrong">Official announcements</AppText>
+                <AppText variant="caption" tone="secondary">
+                  Read organised updates shared with approved community members.
+                </AppText>
+              </View>
+            </View>
+            <AppButton
+              label="Open announcements"
+              onPress={() => router.push({
+                pathname: '/communities/[communityId]/announcements',
+                params: { communityId: community.community_id },
+              })}
+            />
+          </SurfaceCard>
+
           {myIdentity ? (
             <SurfaceCard style={styles.identityStatusCard}>
               <View style={styles.detailRow}>

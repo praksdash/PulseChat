@@ -41,3 +41,12 @@ export type CommunityMemberVerification =
 
 export type CommunityMemberVerificationResult =
   Database['public']['Functions']['set_community_member_verification']['Returns'][number];
+
+export type CommunityAnnouncement =
+  Database['public']['Functions']['list_community_announcements']['Returns'][number];
+
+export type PublishCommunityAnnouncementInput = {
+  communityId: string;
+  title: string;
+  body: string;
+};
