@@ -26,6 +26,10 @@ import {
   type CommunityEmergencyAlertCreatedEvent,
 } from '@/services/community-emergency-alert-events';
 import {
+  emitCommunityDocumentCreated,
+  type CommunityDocumentCreatedEvent,
+} from '@/services/community-document-events';
+import {
   emitCommunityIdentityVerificationEvent,
   emitCommunityMembershipEvent,
   type CommunityIdentityVerificationEvent,
@@ -283,6 +287,20 @@ function parseCommunityEmergencyAlertCreated(
   return { communityId, alertId, publishedAt, expiresAt };
 }
 
+function parseCommunityDocumentCreated(event: unknown): CommunityDocumentCreatedEvent | null {
+  const payload = extractPayload(event);
+  if (!payload) return null;
+  const communityId = payload.community_id;
+  const documentId = payload.document_id;
+  const createdAt = payload.created_at;
+  if (
+    typeof communityId !== 'string'
+    || typeof documentId !== 'string'
+    || typeof createdAt !== 'string'
+  ) return null;
+  return { communityId, documentId, createdAt };
+}
+
 export function subscribeToUserInbox(userId: string) {
   let disposed = false;
   let channel: RealtimeChannel | null = null;
@@ -375,6 +393,10 @@ export function subscribeToUserInbox(userId: string) {
         .on('broadcast', { event: 'community_emergency_alert_created' }, (event: unknown) => {
           const alertEvent = parseCommunityEmergencyAlertCreated(event);
           if (alertEvent && !disposed) emitCommunityEmergencyAlertCreated(alertEvent);
+        })
+        .on('broadcast', { event: 'community_document_created' }, (event: unknown) => {
+          const documentEvent = parseCommunityDocumentCreated(event);
+          if (documentEvent && !disposed) emitCommunityDocumentCreated(documentEvent);
         })
         .on('broadcast', { event: 'direct_message_request_changed' }, (event: unknown) => {
           const requestEvent = parseDirectMessageRequestEvent(event);

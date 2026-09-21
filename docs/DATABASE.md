@@ -488,3 +488,27 @@ identity are not broadcast; durable database state remains authoritative.
 
 Migration: `supabase/migrations/202609210041_phase30_7_community_emergency_alerts.sql`  
 Verification: `supabase/phase30_7_verify.sql`
+
+## Phase 31.1 private community PDF documents
+
+`public.community_documents` stores immutable, bounded metadata for PDFs in
+the private `community-documents` Storage bucket. Object paths bind community,
+administrator and client-generated document ID. The bucket accepts only
+`application/pdf` files up to 10 MB.
+
+Storage RLS permits reads only for approved members of the active community,
+uploads only inside the approved owner/administrator's canonical folder, and
+deletion only while the object has not been committed to document metadata.
+`create_community_document(...)` verifies administrator authority, canonical
+path, bounded fields and the actual uploaded object's MIME/size metadata before
+an idempotent, rate-limited commit. `list_community_documents(...)` returns
+bounded descending keyset pages only to approved members. Direct authenticated
+table access is revoked.
+
+Successful creation emits only community ID, document ID and creation time on
+private user topics. File names, titles, paths, contents and uploader identity
+are not broadcast. The client opens objects through five-minute signed URLs;
+the bucket remains private.
+
+Migration: `supabase/migrations/202609210042_phase31_1_community_documents.sql`  
+Verification: `supabase/phase31_1_verify.sql`

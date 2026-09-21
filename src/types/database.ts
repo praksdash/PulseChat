@@ -562,6 +562,45 @@ export type Database = {
         };
         Relationships: [];
       };
+      community_documents: {
+        Row: {
+          id: string;
+          community_id: string;
+          uploaded_by_user_id: string | null;
+          title: string;
+          storage_bucket: 'community-documents';
+          storage_path: string;
+          file_name: string;
+          mime_type: 'application/pdf';
+          file_size: number;
+          created_at: string;
+        };
+        Insert: {
+          id: string;
+          community_id: string;
+          uploaded_by_user_id?: string | null;
+          title: string;
+          storage_bucket?: 'community-documents';
+          storage_path: string;
+          file_name: string;
+          mime_type?: 'application/pdf';
+          file_size: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          community_id?: string;
+          uploaded_by_user_id?: string | null;
+          title?: string;
+          storage_bucket?: 'community-documents';
+          storage_path?: string;
+          file_name?: string;
+          mime_type?: 'application/pdf';
+          file_size?: number;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       call_sessions: {
         Row: {
           id: string;
@@ -1724,6 +1763,36 @@ export type Database = {
           creator_display_name: string;
           published_at: string;
           expires_at: string;
+        }>;
+      };
+      create_community_document: {
+        Args: {
+          target_community_id: string;
+          target_document_id: string;
+          target_storage_path: string;
+          document_title: string;
+          document_file_name: string;
+          document_file_size: number;
+        };
+        Returns: string;
+      };
+      list_community_documents: {
+        Args: {
+          target_community_id: string;
+          before_created_at?: string | null;
+          before_document_id?: string | null;
+          result_limit?: number;
+        };
+        Returns: Array<{
+          document_id: string;
+          title: string;
+          storage_path: string;
+          file_name: string;
+          mime_type: 'application/pdf';
+          file_size: number;
+          uploaded_by_user_id: string | null;
+          uploader_display_name: string;
+          created_at: string;
         }>;
       };
       list_group_members: {

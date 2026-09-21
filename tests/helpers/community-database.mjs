@@ -229,6 +229,40 @@ export async function applyCommunityEmergencyAlertMigration(database) {
   await database.exec(migration);
 }
 
+export async function applyCommunityDocumentMigration(database) {
+  await applyCommunityEmergencyAlertMigration(database);
+  await database.exec('reset role');
+  await database.exec(`
+    create schema if not exists storage;
+    grant usage on schema storage to anon, authenticated, service_role;
+    create table if not exists storage.buckets (
+      id text primary key,
+      name text not null,
+      public boolean not null default false,
+      file_size_limit bigint,
+      allowed_mime_types text[]
+    );
+    create table if not exists storage.objects (
+      id uuid primary key default gen_random_uuid(),
+      bucket_id text not null references storage.buckets(id) on delete cascade,
+      name text not null,
+      owner_id text,
+      metadata jsonb,
+      unique (bucket_id, name)
+    );
+    alter table storage.objects enable row level security;
+    grant select, insert, delete on storage.objects to authenticated;
+  `);
+  const migration = await fs.readFile(
+    new URL(
+      '../../supabase/migrations/202609210042_phase31_1_community_documents.sql',
+      import.meta.url,
+    ),
+    'utf8',
+  );
+  await database.exec(migration);
+}
+
 export async function asCommunityUser(database, userId, role = 'authenticated') {
   await database.exec('reset role');
   await database.query("select set_config('request.jwt.claim.sub', $1, false)", [userId ?? '']);

@@ -326,6 +326,32 @@ export default function CommunityProfileScreen() {
             />
           </SurfaceCard>
 
+          <SurfaceCard style={styles.adminCard}>
+            <View style={styles.detailRow}>
+              <View style={[styles.codeIcon, { backgroundColor: theme.colors.primarySoft }]}>
+                <AppIcon
+                  name={{ ios: 'doc.text.fill', android: 'folder', web: 'folder' }}
+                  size={23}
+                  color={theme.colors.primary}
+                />
+              </View>
+              <View style={styles.detailCopy}>
+                <AppText variant="bodyStrong">Community documents</AppText>
+                <AppText variant="caption" tone="secondary">
+                  Open private PDF notices and records shared by community administrators.
+                </AppText>
+              </View>
+            </View>
+            <AppButton
+              label="Open community documents"
+              variant="secondary"
+              onPress={() => router.push({
+                pathname: '/communities/[communityId]/documents',
+                params: { communityId: community.community_id },
+              } as unknown as Href)}
+            />
+          </SurfaceCard>
+
           {myIdentity ? (
             <SurfaceCard style={styles.identityStatusCard}>
               <View style={styles.detailRow}>

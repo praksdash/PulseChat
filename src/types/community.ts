@@ -139,3 +139,20 @@ export type PublishCommunityEmergencyAlertInput = {
   title: string;
   instructions: string;
 };
+
+export type CommunityDocument =
+  Database['public']['Functions']['list_community_documents']['Returns'][number];
+
+export type PendingCommunityDocument = {
+  uri: string;
+  fileName: string;
+  fileSize: number;
+  mimeType: 'application/pdf';
+};
+
+export type UploadCommunityDocumentInput = {
+  communityId: string;
+  userId: string;
+  title: string;
+  document: PendingCommunityDocument;
+};

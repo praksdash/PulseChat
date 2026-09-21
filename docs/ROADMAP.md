@@ -68,11 +68,14 @@ date/time input and a chronological approved-member feed.
 Phase 30.7 adds administrator-created, immutable in-app emergency alerts that
 remain visible to approved members for 24 hours with an explicit publish
 confirmation and no claim of contacting emergency services.
+Phase 31.1 adds a private PDF library: approved owners/administrators upload
+bounded documents and approved members open them through short-lived signed
+links without exposing the Storage bucket publicly.
 
-See `docs/PHASE30_7_ACCEPTANCE.md`. Phase 31.1 must not begin until the Phase
-30.7 migration is applied, live verification returns all true, the two-account
-alert flow is tested on Android, and the owner approves the result. Push/SMS,
-geolocation, acknowledgement tracking, editing, deletion and public visibility
+See `docs/PHASE31_1_ACCEPTANCE.md`. Phase 31.2 must not begin until the Phase
+31.1 migration is applied, live verification returns all true, the two-account
+document flow is tested on Android, and the owner approves the result. Word
+files, resident uploads, document editing/deletion/search and public visibility
 remain absent.
 
 ## Approved implementation sequence after Phase 28.4

@@ -21,6 +21,7 @@ const isCommunityRequestStatusScopedOutput = /^dist-phase30-4-[a-z0-9-]+$/i.test
 const isCommunityPollScopedOutput = /^dist-phase30-5-[a-z0-9-]+$/i.test(outputDirectory ?? '');
 const isCommunityEventScopedOutput = /^dist-phase30-6-[a-z0-9-]+$/i.test(outputDirectory ?? '');
 const isCommunityEmergencyAlertScopedOutput = /^dist-phase30-7-[a-z0-9-]+$/i.test(outputDirectory ?? '');
+const isCommunityDocumentScopedOutput = /^dist-phase31-1-[a-z0-9-]+$/i.test(outputDirectory ?? '');
 
 if (!['android', 'web'].includes(platform)
     || (!isLegacyScopedOutput && !isCommunityScopedOutput
@@ -29,8 +30,8 @@ if (!['android', 'web'].includes(platform)
       && !isCommunityAnnouncementScopedOutput && !isPinnedNoticeScopedOutput
       && !isCommunityServiceRequestScopedOutput && !isCommunityRequestStatusScopedOutput
       && !isCommunityPollScopedOutput && !isCommunityEventScopedOutput
-      && !isCommunityEmergencyAlertScopedOutput)) {
-  process.stderr.write('Usage: node scripts/phase24-expo-export.mjs <android|web> <dist-phase24-*|dist-phase25-*|dist-phase26-*|dist-phase27-4-*|dist-phase27-5-*|dist-phase27-6-*|dist-phase27-7-*|dist-phase27-8-*|dist-phase27-9-*|dist-phase27-10-*|dist-phase27-11-*|dist-phase27-12-*|dist-phase29-2-*|dist-phase29-3-*|dist-phase29-4-*|dist-phase29-5-*|dist-phase29-6-*|dist-phase30-1-*|dist-phase30-2-*|dist-phase30-3-*|dist-phase30-4-*|dist-phase30-5-*|dist-phase30-6-*|dist-phase30-7-* directory>\n');
+      && !isCommunityEmergencyAlertScopedOutput && !isCommunityDocumentScopedOutput)) {
+  process.stderr.write('Usage: node scripts/phase24-expo-export.mjs <android|web> <dist-phase24-*|dist-phase25-*|dist-phase26-*|dist-phase27-4-*|dist-phase27-5-*|dist-phase27-6-*|dist-phase27-7-*|dist-phase27-8-*|dist-phase27-9-*|dist-phase27-10-*|dist-phase27-11-*|dist-phase27-12-*|dist-phase29-2-*|dist-phase29-3-*|dist-phase29-4-*|dist-phase29-5-*|dist-phase29-6-*|dist-phase30-1-*|dist-phase30-2-*|dist-phase30-3-*|dist-phase30-4-*|dist-phase30-5-*|dist-phase30-6-*|dist-phase30-7-*|dist-phase31-1-* directory>\n');
   process.exit(1);
 }
 

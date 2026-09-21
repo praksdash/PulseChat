@@ -73,6 +73,7 @@
           "microphonePermission": "Allow PulseChat to use your microphone for voice calls."
         }
       ],
+      "expo-document-picker",
       [
         "@livekit/react-native-expo-plugin",
         {
