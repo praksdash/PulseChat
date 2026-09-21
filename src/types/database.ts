@@ -532,6 +532,36 @@ export type Database = {
         };
         Relationships: [];
       };
+      community_emergency_alerts: {
+        Row: {
+          id: string;
+          community_id: string;
+          created_by_user_id: string | null;
+          title: string;
+          instructions: string;
+          published_at: string;
+          expires_at: string;
+        };
+        Insert: {
+          id?: string;
+          community_id: string;
+          created_by_user_id?: string | null;
+          title: string;
+          instructions: string;
+          published_at: string;
+          expires_at: string;
+        };
+        Update: {
+          id?: string;
+          community_id?: string;
+          created_by_user_id?: string | null;
+          title?: string;
+          instructions?: string;
+          published_at?: string;
+          expires_at?: string;
+        };
+        Relationships: [];
+      };
       call_sessions: {
         Row: {
           id: string;
@@ -1669,6 +1699,31 @@ export type Database = {
           created_by_user_id: string | null;
           creator_display_name: string;
           created_at: string;
+        }>;
+      };
+      publish_community_emergency_alert: {
+        Args: {
+          target_community_id: string;
+          alert_title: string;
+          alert_instructions: string;
+        };
+        Returns: string;
+      };
+      list_community_emergency_alerts: {
+        Args: {
+          target_community_id: string;
+          before_published_at?: string | null;
+          before_alert_id?: string | null;
+          result_limit?: number;
+        };
+        Returns: Array<{
+          alert_id: string;
+          title: string;
+          instructions: string;
+          created_by_user_id: string | null;
+          creator_display_name: string;
+          published_at: string;
+          expires_at: string;
         }>;
       };
       list_group_members: {

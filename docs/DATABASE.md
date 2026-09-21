@@ -469,3 +469,22 @@ broadcast; durable database state remains authoritative.
 
 Migration: `supabase/migrations/202609200040_phase30_6_community_events.sql`  
 Verification: `supabase/phase30_6_verify.sql`
+
+## Phase 30.7 private community emergency alerts
+
+`public.community_emergency_alerts` stores an immutable bounded title,
+instructions, administrator attribution, publication timestamp and 24-hour
+expiry. It stores no recipient/contact, location, acknowledgement or delivery
+data. Direct authenticated table access is revoked.
+
+`publish_community_emergency_alert(...)` is owner/admin-only and applies strict
+per-minute/day limits. `list_community_emergency_alerts(...)` uses stable
+descending `(published_at, id)` keyset pagination and returns only unexpired
+alerts to approved members.
+
+Successful publishing emits only community ID, alert ID, publication and expiry
+timestamps to approved members on private user topics. Alert content and creator
+identity are not broadcast; durable database state remains authoritative.
+
+Migration: `supabase/migrations/202609210041_phase30_7_community_emergency_alerts.sql`  
+Verification: `supabase/phase30_7_verify.sql`

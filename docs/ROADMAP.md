@@ -65,12 +65,15 @@ receive one immutable vote, see aggregate counts, and never receive voter
 identities.
 Phase 30.6 adds administrator-created scheduled activities with bounded local
 date/time input and a chronological approved-member feed.
+Phase 30.7 adds administrator-created, immutable in-app emergency alerts that
+remain visible to approved members for 24 hours with an explicit publish
+confirmation and no claim of contacting emergency services.
 
-See `docs/PHASE30_6_ACCEPTANCE.md`. Phase 30.7 must not begin until the Phase
-30.6 migration is applied, live verification returns all true, the two-account
-event flow is tested on Android, and the owner approves the result. RSVP,
-attendance, reminders, recurrence, editing, cancellation, deletion and public
-visibility remain absent.
+See `docs/PHASE30_7_ACCEPTANCE.md`. Phase 31.1 must not begin until the Phase
+30.7 migration is applied, live verification returns all true, the two-account
+alert flow is tested on Android, and the owner approves the result. Push/SMS,
+geolocation, acknowledgement tracking, editing, deletion and public visibility
+remain absent.
 
 ## Approved implementation sequence after Phase 28.4
 

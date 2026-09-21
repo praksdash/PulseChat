@@ -300,6 +300,32 @@ export default function CommunityProfileScreen() {
             />
           </SurfaceCard>
 
+          <SurfaceCard style={[styles.adminCard, { borderColor: theme.colors.danger }]}>
+            <View style={styles.detailRow}>
+              <View style={[styles.codeIcon, { borderColor: theme.colors.danger, borderWidth: 1 }]}>
+                <AppIcon
+                  name={{ ios: 'exclamationmark.triangle.fill', android: 'warning', web: 'warning' }}
+                  size={23}
+                  color={theme.colors.danger}
+                />
+              </View>
+              <View style={styles.detailCopy}>
+                <AppText variant="bodyStrong">Emergency alerts</AppText>
+                <AppText variant="caption" tone="secondary">
+                  Read urgent society instructions. Administrators can publish 24-hour in-app alerts.
+                </AppText>
+              </View>
+            </View>
+            <AppButton
+              label="Open emergency alerts"
+              variant="secondary"
+              onPress={() => router.push({
+                pathname: '/communities/[communityId]/emergency-alerts',
+                params: { communityId: community.community_id },
+              } as unknown as Href)}
+            />
+          </SurfaceCard>
+
           {myIdentity ? (
             <SurfaceCard style={styles.identityStatusCard}>
               <View style={styles.detailRow}>

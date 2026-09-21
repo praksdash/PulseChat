@@ -8,6 +8,7 @@ import type {
   CommunityMemberVerificationResult,
   CommunityAnnouncement,
   CommunityAnnouncementPinResult,
+  CommunityEmergencyAlert,
   CommunityEvent,
   CommunityPoll,
   CommunityPollRow,
@@ -23,6 +24,7 @@ import type {
   PendingCommunityMembershipRequest,
   PinnedCommunityAnnouncement,
   PublishCommunityAnnouncementInput,
+  PublishCommunityEmergencyAlertInput,
   RequestCommunityMembershipInput,
   SubmitCommunityServiceRequestInput,
 } from '@/types/community';
@@ -613,5 +615,53 @@ export async function createCommunityEvent(input: CreateCommunityEventInput): Pr
     throw new Error(error.message);
   }
   if (!data) throw new Error('PulseChat could not create this event. Please try again.');
+  return data;
+}
+
+export async function listCommunityEmergencyAlerts(
+  communityId: string,
+  cursor?: Pick<CommunityEmergencyAlert, 'published_at' | 'alert_id'>,
+  limit = 20,
+): Promise<CommunityEmergencyAlert[]> {
+  const { data, error } = await supabase.rpc('list_community_emergency_alerts', {
+    target_community_id: communityId,
+    before_published_at: cursor?.published_at ?? null,
+    before_alert_id: cursor?.alert_id ?? null,
+    result_limit: limit,
+  });
+  if (error) {
+    if (error.message.toLowerCase().includes('approved community membership')) {
+      throw new Error('Only approved members can access community emergency alerts.');
+    }
+    throw new Error(error.message);
+  }
+  return data ?? [];
+}
+
+export async function publishCommunityEmergencyAlert(
+  input: PublishCommunityEmergencyAlertInput,
+): Promise<string> {
+  const { data, error } = await supabase.rpc('publish_community_emergency_alert', {
+    target_community_id: input.communityId,
+    alert_title: input.title.trim(),
+    alert_instructions: input.instructions.trim(),
+  });
+  if (error) {
+    const normalized = error.message.toLowerCase();
+    if (normalized.includes('administrator access')) {
+      throw new Error('Only a community owner or administrator can publish emergency alerts.');
+    }
+    if (normalized.includes('emergency title')) {
+      throw new Error('Emergency title must contain 2 to 100 characters.');
+    }
+    if (normalized.includes('emergency instructions')) {
+      throw new Error('Emergency instructions must contain 1 to 1,000 characters.');
+    }
+    if (normalized.includes('too many requests')) {
+      throw new Error('Too many emergency alerts were published. Please wait and try again.');
+    }
+    throw new Error(error.message);
+  }
+  if (!data) throw new Error('PulseChat could not publish this emergency alert. Please try again.');
   return data;
 }

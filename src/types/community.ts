@@ -130,3 +130,12 @@ export type CreateCommunityEventInput = {
   startsAt: string;
   endsAt: string;
 };
+
+export type CommunityEmergencyAlert =
+  Database['public']['Functions']['list_community_emergency_alerts']['Returns'][number];
+
+export type PublishCommunityEmergencyAlertInput = {
+  communityId: string;
+  title: string;
+  instructions: string;
+};

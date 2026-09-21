@@ -1,8 +1,8 @@
 # PulseChat Project State
 
 ## Current phase
-Phase 30.6 — private scheduled community events (source complete; live Supabase
-verification and multi-account Android evidence pending).
+Phase 30.7 — private expiring community emergency alerts (source complete; live
+Supabase verification and multi-account Android evidence pending).
 Phase 27.12 remains the completed calling baseline, while Phase 22–26 owner
 release gates remain independently required.
 
@@ -50,8 +50,12 @@ release gates remain independently required.
 - Phase 30.4 administrator-controlled Submitted/Acknowledged/In progress/Resolved tracking
 - Phase 30.5 administrator-created polls with one immutable vote per approved member
 - Phase 30.6 administrator-created scheduled events for approved members
+- Phase 30.7 administrator-created 24-hour in-app emergency alerts
 
 ## Acceptance status
+- Phase 30.7 source implementation and automated QA are complete. Live
+  migration verification and multi-account Android alert evidence remain
+  owner-side acceptance requirements.
 - Phase 30.6 source implementation and automated QA are complete. Live
   migration verification and multi-account Android event evidence remain
   owner-side acceptance requirements.
@@ -401,7 +405,7 @@ path, complete the isolated database/private-Storage restore drill, then finish
 `docs/PHASE26_ACCEPTANCE.md`.
 
 ## Next task
-Apply and verify Phase 30.6, complete its administrator/resident Android event
-flow, and obtain owner approval. Phase 30.7 emergency alerts must not begin
+Apply and verify Phase 30.7, complete its administrator/resident Android alert
+flow, and obtain owner approval. Phase 31.1 document sharing must not begin
 before that gate.
 Existing Phase 22–26 owner release gates remain independently required.
