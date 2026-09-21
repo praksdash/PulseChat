@@ -274,6 +274,32 @@ export default function CommunityProfileScreen() {
             />
           </SurfaceCard>
 
+          <SurfaceCard style={styles.adminCard}>
+            <View style={styles.detailRow}>
+              <View style={[styles.codeIcon, { backgroundColor: theme.colors.primarySoft }]}>
+                <AppIcon
+                  name={{ ios: 'calendar', android: 'event', web: 'event' }}
+                  size={23}
+                  color={theme.colors.primary}
+                />
+              </View>
+              <View style={styles.detailCopy}>
+                <AppText variant="bodyStrong">Community events</AppText>
+                <AppText variant="caption" tone="secondary">
+                  Keep approved members informed about upcoming society activities.
+                </AppText>
+              </View>
+            </View>
+            <AppButton
+              label="Open community events"
+              variant="secondary"
+              onPress={() => router.push({
+                pathname: '/communities/[communityId]/events',
+                params: { communityId: community.community_id },
+              } as unknown as Href)}
+            />
+          </SurfaceCard>
+
           {myIdentity ? (
             <SurfaceCard style={styles.identityStatusCard}>
               <View style={styles.detailRow}>

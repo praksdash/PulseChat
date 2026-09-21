@@ -60,6 +60,7 @@ export default function AppLayout() {
         <Stack.Screen name="communities/[communityId]/announcements" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="communities/[communityId]/service-requests" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="communities/[communityId]/polls" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="communities/[communityId]/events" options={{ animation: 'slide_from_right' }} />
       </Stack>
     </View>
   );

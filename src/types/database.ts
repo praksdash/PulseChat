@@ -496,6 +496,42 @@ export type Database = {
         };
         Relationships: [];
       };
+      community_events: {
+        Row: {
+          id: string;
+          community_id: string;
+          created_by_user_id: string | null;
+          title: string;
+          details: string;
+          location_label: string | null;
+          starts_at: string;
+          ends_at: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          community_id: string;
+          created_by_user_id?: string | null;
+          title: string;
+          details: string;
+          location_label?: string | null;
+          starts_at: string;
+          ends_at: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          community_id?: string;
+          created_by_user_id?: string | null;
+          title?: string;
+          details?: string;
+          location_label?: string | null;
+          starts_at?: string;
+          ends_at?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       call_sessions: {
         Row: {
           id: string;
@@ -1603,6 +1639,36 @@ export type Database = {
           vote_count: number;
           total_votes: number;
           my_option_id: string | null;
+        }>;
+      };
+      create_community_event: {
+        Args: {
+          target_community_id: string;
+          event_title: string;
+          event_details: string;
+          event_location_label: string | null;
+          event_starts_at: string;
+          event_ends_at: string;
+        };
+        Returns: string;
+      };
+      list_community_events: {
+        Args: {
+          target_community_id: string;
+          after_starts_at?: string | null;
+          after_event_id?: string | null;
+          result_limit?: number;
+        };
+        Returns: Array<{
+          event_id: string;
+          title: string;
+          details: string;
+          location_label: string | null;
+          starts_at: string;
+          ends_at: string;
+          created_by_user_id: string | null;
+          creator_display_name: string;
+          created_at: string;
         }>;
       };
       list_group_members: {

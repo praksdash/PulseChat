@@ -8,6 +8,7 @@ import type {
   CommunityMemberVerificationResult,
   CommunityAnnouncement,
   CommunityAnnouncementPinResult,
+  CommunityEvent,
   CommunityPoll,
   CommunityPollRow,
   CommunityPollVoteResult,
@@ -16,6 +17,7 @@ import type {
   CommunityServiceRequestStatusResult,
   CommunityProfile,
   CreateCommunityInput,
+  CreateCommunityEventInput,
   CreateCommunityPollInput,
   MyCommunityIdentity,
   PendingCommunityMembershipRequest,
@@ -554,4 +556,62 @@ export async function voteInCommunityPoll(input: {
     throw new Error('This poll or option is no longer available.');
   }
   return result;
+}
+
+export async function listCommunityEvents(
+  communityId: string,
+  cursor?: Pick<CommunityEvent, 'starts_at' | 'event_id'>,
+  limit = 20,
+): Promise<CommunityEvent[]> {
+  const { data, error } = await supabase.rpc('list_community_events', {
+    target_community_id: communityId,
+    after_starts_at: cursor?.starts_at ?? null,
+    after_event_id: cursor?.event_id ?? null,
+    result_limit: limit,
+  });
+  if (error) {
+    if (error.message.toLowerCase().includes('approved community membership')) {
+      throw new Error('Only approved members can access community events.');
+    }
+    throw new Error(error.message);
+  }
+  return data ?? [];
+}
+
+export async function createCommunityEvent(input: CreateCommunityEventInput): Promise<string> {
+  const { data, error } = await supabase.rpc('create_community_event', {
+    target_community_id: input.communityId,
+    event_title: input.title.trim(),
+    event_details: input.details.trim(),
+    event_location_label: input.locationLabel?.trim() || null,
+    event_starts_at: input.startsAt,
+    event_ends_at: input.endsAt,
+  });
+  if (error) {
+    const normalized = error.message.toLowerCase();
+    if (normalized.includes('administrator access')) {
+      throw new Error('Only a community owner or administrator can create events.');
+    }
+    if (normalized.includes('event title')) {
+      throw new Error('Event title must contain 2 to 120 characters.');
+    }
+    if (normalized.includes('event details')) {
+      throw new Error('Event details must contain 1 to 2,000 characters.');
+    }
+    if (normalized.includes('event location')) {
+      throw new Error('Event location must contain at most 160 characters.');
+    }
+    if (normalized.includes('event start')) {
+      throw new Error('Event start must be within the next year.');
+    }
+    if (normalized.includes('event end')) {
+      throw new Error('Event end must follow start and be within seven days.');
+    }
+    if (normalized.includes('too many requests')) {
+      throw new Error('Too many events were created. Please wait and try again.');
+    }
+    throw new Error(error.message);
+  }
+  if (!data) throw new Error('PulseChat could not create this event. Please try again.');
+  return data;
 }

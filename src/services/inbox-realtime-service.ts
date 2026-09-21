@@ -18,6 +18,10 @@ import {
   type CommunityPollEvent,
 } from '@/services/community-poll-events';
 import {
+  emitCommunityEventCreated,
+  type CommunityEventCreatedEvent,
+} from '@/services/community-event-events';
+import {
   emitCommunityIdentityVerificationEvent,
   emitCommunityMembershipEvent,
   type CommunityIdentityVerificationEvent,
@@ -243,6 +247,20 @@ function parseCommunityPollEvent(
   return { communityId, pollId, changeType, changedAt };
 }
 
+function parseCommunityEventCreated(event: unknown): CommunityEventCreatedEvent | null {
+  const payload = extractPayload(event);
+  if (!payload) return null;
+  const communityId = payload.community_id;
+  const eventId = payload.event_id;
+  const startsAt = payload.starts_at;
+  if (
+    typeof communityId !== 'string'
+    || typeof eventId !== 'string'
+    || typeof startsAt !== 'string'
+  ) return null;
+  return { communityId, eventId, startsAt };
+}
+
 export function subscribeToUserInbox(userId: string) {
   let disposed = false;
   let channel: RealtimeChannel | null = null;
@@ -327,6 +345,10 @@ export function subscribeToUserInbox(userId: string) {
         .on('broadcast', { event: 'community_poll_vote_recorded' }, (event: unknown) => {
           const pollEvent = parseCommunityPollEvent(event, 'vote_recorded');
           if (pollEvent && !disposed) emitCommunityPollEvent(pollEvent);
+        })
+        .on('broadcast', { event: 'community_event_created' }, (event: unknown) => {
+          const communityEvent = parseCommunityEventCreated(event);
+          if (communityEvent && !disposed) emitCommunityEventCreated(communityEvent);
         })
         .on('broadcast', { event: 'direct_message_request_changed' }, (event: unknown) => {
           const requestEvent = parseDirectMessageRequestEvent(event);

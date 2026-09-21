@@ -63,12 +63,14 @@ submitting resident without exposing the item to other residents.
 Phase 30.5 adds administrator-created single-choice polls. Approved members
 receive one immutable vote, see aggregate counts, and never receive voter
 identities.
+Phase 30.6 adds administrator-created scheduled activities with bounded local
+date/time input and a chronological approved-member feed.
 
-See `docs/PHASE30_5_ACCEPTANCE.md`. Phase 30.6 must not begin until the Phase
-30.5 migration is applied, live verification returns all true, the two-account
-poll flow is tested on Android, and the owner approves the result. Poll editing,
-closing, deletion, vote changes, comments, multiple choice and public visibility
-remain absent.
+See `docs/PHASE30_6_ACCEPTANCE.md`. Phase 30.7 must not begin until the Phase
+30.6 migration is applied, live verification returns all true, the two-account
+event flow is tested on Android, and the owner approves the result. RSVP,
+attendance, reminders, recurrence, editing, cancellation, deletion and public
+visibility remain absent.
 
 ## Approved implementation sequence after Phase 28.4
 

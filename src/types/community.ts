@@ -118,3 +118,15 @@ export type CreateCommunityPollInput = {
 
 export type CommunityPollVoteResult =
   Database['public']['Functions']['vote_in_community_poll']['Returns'][number];
+
+export type CommunityEvent =
+  Database['public']['Functions']['list_community_events']['Returns'][number];
+
+export type CreateCommunityEventInput = {
+  communityId: string;
+  title: string;
+  details: string;
+  locationLabel?: string | null;
+  startsAt: string;
+  endsAt: string;
+};

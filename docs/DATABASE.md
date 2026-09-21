@@ -449,3 +449,23 @@ are not broadcast; durable database state remains authoritative.
 
 Migration: `supabase/migrations/202609200039_phase30_5_community_polls.sql`  
 Verification: `supabase/phase30_5_verify.sql`
+
+## Phase 30.6 private community events
+
+`public.community_events` stores an immutable bounded title, details, optional
+location, start/end timestamps, creator attribution and creation time. Its
+constraint requires the end to follow the start by no more than seven days.
+It stores no attendance, contact, reminder, recurrence or emergency data.
+
+`create_community_event(...)` is owner/admin-only, accepts events scheduled
+within the next year and applies per-minute/day limits.
+`list_community_events(...)` uses stable ascending `(starts_at, id)` keyset
+pagination and returns recent/upcoming activities only to approved members.
+Direct authenticated table access is revoked.
+
+Successful creation emits only community ID, event ID and start timestamp to
+approved members on private user topics. Content and creator identity are not
+broadcast; durable database state remains authoritative.
+
+Migration: `supabase/migrations/202609200040_phase30_6_community_events.sql`  
+Verification: `supabase/phase30_6_verify.sql`
