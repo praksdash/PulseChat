@@ -512,3 +512,25 @@ the bucket remains private.
 
 Migration: `supabase/migrations/202609210042_phase31_1_community_documents.sql`  
 Verification: `supabase/phase31_1_verify.sql`
+
+## Phase 31.2 ordinary-member suspension
+
+`list_community_member_access(...)` gives approved owners/administrators a
+bounded minimal view of ordinary members whose membership is `approved` or
+`suspended`. Owners and administrators never appear in this management list;
+the result omits membership actor identifiers and login/contact data.
+
+`set_community_member_suspension(...)` locks and version-checks one ordinary
+membership row before moving it between `approved` and `suspended`. Self,
+owner and administrator targets are protected, and fixed per-minute/day limits
+bound attempts. Existing membership lifecycle triggers preserve attribution
+and reset resident verification on suspension. Restoration does not restore
+that badge automatically.
+
+The target receives a private metadata-only membership event containing only
+community ID, status and version. All community content continues to use the
+existing approved-member checks, so suspension immediately revokes access.
+Direct authenticated membership mutation remains denied.
+
+Migration: `supabase/migrations/202609210043_phase31_2_member_suspension.sql`  
+Verification: `supabase/phase31_2_verify.sql`

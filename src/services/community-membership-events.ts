@@ -1,6 +1,6 @@
 export type CommunityMembershipEvent = {
   communityId: string;
-  status: 'approved' | 'rejected';
+  status: 'approved' | 'rejected' | 'suspended';
   version: number;
 };
 

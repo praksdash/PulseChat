@@ -71,12 +71,15 @@ confirmation and no claim of contacting emergency services.
 Phase 31.1 adds a private PDF library: approved owners/administrators upload
 bounded documents and approved members open them through short-lived signed
 links without exposing the Storage bucket publicly.
+Phase 31.2 adds reversible ordinary-member suspension: approved owners/admins
+can suspend or restore only `member` roles through a locked, version-checked
+RPC while privileged roles and direct table mutations remain protected.
 
-See `docs/PHASE31_1_ACCEPTANCE.md`. Phase 31.2 must not begin until the Phase
-31.1 migration is applied, live verification returns all true, the two-account
-document flow is tested on Android, and the owner approves the result. Word
-files, resident uploads, document editing/deletion/search and public visibility
-remain absent.
+See `docs/PHASE31_2_ACCEPTANCE.md`. Phase 31.3 must not begin until the Phase
+31.2 migration is applied, live verification returns all true, the two-account
+suspend/restore flow is tested on Android, and the owner approves the result.
+Deletion, role changes, moderator notes, automatic expiry and moderation
+history remain absent.
 
 ## Approved implementation sequence after Phase 28.4
 

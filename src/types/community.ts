@@ -42,6 +42,12 @@ export type CommunityMemberVerification =
 export type CommunityMemberVerificationResult =
   Database['public']['Functions']['set_community_member_verification']['Returns'][number];
 
+export type CommunityMemberAccess =
+  Database['public']['Functions']['list_community_member_access']['Returns'][number];
+
+export type CommunityMemberSuspensionResult =
+  Database['public']['Functions']['set_community_member_suspension']['Returns'][number];
+
 export type CommunityAnnouncement =
   Database['public']['Functions']['list_community_announcements']['Returns'][number];
 

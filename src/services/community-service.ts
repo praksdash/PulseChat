@@ -6,6 +6,8 @@ import type {
   CommunityMembershipDecisionResult,
   CommunityMemberVerification,
   CommunityMemberVerificationResult,
+  CommunityMemberAccess,
+  CommunityMemberSuspensionResult,
   CommunityAnnouncement,
   CommunityAnnouncementPinResult,
   CommunityEmergencyAlert,
@@ -265,6 +267,59 @@ export async function setCommunityMemberVerification(input: {
   }
   if (result.result_code === 'stale') {
     throw new Error('This verification changed since it was loaded. Refresh before deciding.');
+  }
+  return result;
+}
+
+export async function listCommunityMemberAccess(
+  communityId: string,
+  limit = 50,
+): Promise<CommunityMemberAccess[]> {
+  const { data, error } = await supabase.rpc('list_community_member_access', {
+    target_community_id: communityId,
+    result_limit: limit,
+  });
+  if (error) {
+    if (error.message.toLowerCase().includes('administrator access')) {
+      throw new Error('Only a community owner or administrator can manage member access.');
+    }
+    throw new Error(error.message);
+  }
+  return data ?? [];
+}
+
+export async function setCommunityMemberSuspension(input: {
+  communityId: string;
+  userId: string;
+  expectedVersion: number;
+  suspended: boolean;
+}): Promise<CommunityMemberSuspensionResult> {
+  const { data, error } = await supabase.rpc('set_community_member_suspension', {
+    target_community_id: input.communityId,
+    target_user_id: input.userId,
+    expected_membership_version: input.expectedVersion,
+    suspended: input.suspended,
+  });
+  if (error) {
+    const normalized = error.message.toLowerCase();
+    if (normalized.includes('cannot suspend themselves')) {
+      throw new Error('Administrators cannot suspend themselves.');
+    }
+    if (normalized.includes('administrator access')) {
+      throw new Error('Only a community owner or administrator can change member access.');
+    }
+    if (normalized.includes('too many requests')) {
+      throw new Error('Too many member-access changes. Please wait and try again.');
+    }
+    throw new Error(error.message);
+  }
+
+  const result = data?.[0];
+  if (!result || result.result_code === 'unavailable') {
+    throw new Error('This member is no longer available for this action.');
+  }
+  if (result.result_code === 'stale') {
+    throw new Error('This membership changed since it was loaded. Refresh before continuing.');
   }
   return result;
 }

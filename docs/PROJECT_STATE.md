@@ -1,8 +1,8 @@
 # PulseChat Project State
 
 ## Current phase
-Phase 31.1 — private community PDF document library (source complete; live
-Supabase verification and multi-account Android evidence pending).
+Phase 31.2 — reversible ordinary-member suspension (source complete; live
+Supabase verification and two-account Android evidence pending).
 Phase 27.12 remains the completed calling baseline, while Phase 22–26 owner
 release gates remain independently required.
 
@@ -52,8 +52,12 @@ release gates remain independently required.
 - Phase 30.6 administrator-created scheduled events for approved members
 - Phase 30.7 administrator-created 24-hour in-app emergency alerts
 - Phase 31.1 administrator-uploaded private PDFs for approved community members
+- Phase 31.2 owner/admin suspension and restoration of ordinary community members
 
 ## Acceptance status
+- Phase 31.2 source implementation and automated QA are complete. Live
+  migration verification and two-account Android suspend/restore evidence
+  remain owner-side acceptance requirements.
 - Phase 31.1 source implementation and automated QA are complete. Live
   migration verification and two-account Android document evidence remain
   owner-side acceptance requirements.

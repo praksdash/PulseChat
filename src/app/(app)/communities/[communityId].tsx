@@ -412,6 +412,34 @@ export default function CommunityProfileScreen() {
               <View style={styles.detailRow}>
                 <View style={[styles.codeIcon, { backgroundColor: theme.colors.primarySoft }]}>
                   <AppIcon
+                    name={{ ios: 'person.crop.circle.badge.xmark', android: 'person_off', web: 'person_off' }}
+                    size={23}
+                    color={theme.colors.primary}
+                  />
+                </View>
+                <View style={styles.detailCopy}>
+                  <AppText variant="bodyStrong">Member access</AppText>
+                  <AppText variant="caption" tone="secondary">
+                    Suspend or restore ordinary members without deleting their membership record.
+                  </AppText>
+                </View>
+              </View>
+              <AppButton
+                label="Manage member access"
+                variant="secondary"
+                onPress={() => router.push({
+                  pathname: '/communities/[communityId]/members',
+                  params: { communityId: community.community_id },
+                } as unknown as Href)}
+              />
+            </SurfaceCard>
+          ) : null}
+
+          {community.my_role === 'owner' || community.my_role === 'admin' ? (
+            <SurfaceCard style={styles.adminCard}>
+              <View style={styles.detailRow}>
+                <View style={[styles.codeIcon, { backgroundColor: theme.colors.primarySoft }]}>
+                  <AppIcon
                     name={{ ios: 'checkmark.seal.fill', android: 'verified', web: 'verified' }}
                     size={23}
                     color={theme.colors.primary}

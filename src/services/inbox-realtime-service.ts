@@ -127,7 +127,7 @@ function parseCommunityMembershipEvent(event: unknown): CommunityMembershipEvent
   const version = payload.version;
   if (
     typeof communityId !== 'string'
-    || (status !== 'approved' && status !== 'rejected')
+    || (status !== 'approved' && status !== 'rejected' && status !== 'suspended')
     || typeof version !== 'number'
     || !Number.isSafeInteger(version)
   ) {

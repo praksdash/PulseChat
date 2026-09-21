@@ -1570,6 +1570,35 @@ export type Database = {
           result_code: 'updated' | 'unchanged' | 'stale' | 'unavailable';
         }>;
       };
+      list_community_member_access: {
+        Args: { target_community_id: string; result_limit?: number };
+        Returns: Array<{
+          member_user_id: string;
+          display_name: string;
+          username: string | null;
+          avatar_path: string | null;
+          membership_status: 'approved' | 'suspended';
+          membership_version: number;
+          building_label: string | null;
+          unit_label: string | null;
+          is_verified: boolean;
+          status_changed_at: string;
+        }>;
+      };
+      set_community_member_suspension: {
+        Args: {
+          target_community_id: string;
+          target_user_id: string;
+          expected_membership_version: number;
+          suspended: boolean;
+        };
+        Returns: Array<{
+          member_user_id: string;
+          membership_status: 'approved' | 'suspended' | null;
+          membership_version: number | null;
+          result_code: 'updated' | 'unchanged' | 'stale' | 'unavailable';
+        }>;
+      };
       list_community_announcements: {
         Args: {
           target_community_id: string;
