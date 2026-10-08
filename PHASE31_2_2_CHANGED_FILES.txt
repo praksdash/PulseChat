@@ -1,0 +1,31 @@
+PulseChat Phase 31.2.2 — changed files
+
+UPDATED
+- docs/PROJECT_STATE.md
+- docs/ROADMAP.md
+- package.json
+- src/app/(app)/(tabs)/chats.tsx
+- src/app/(app)/(tabs)/search.tsx
+- src/app/(app)/chat/[conversationId].tsx
+- src/components/ui/chat-row.tsx
+- src/hooks/use-conversation-messages.ts
+- src/services/inbox-realtime-service.ts
+- src/services/offline-cache-service.ts
+- src/types/database.ts
+
+ADDED
+- PHASE31_2_2_README.txt
+- docs/PHASE31_2_2_ACCEPTANCE.md
+- src/components/ui/personal-chat-actions-modal.tsx
+- src/services/personal-chat-history-events.ts
+- src/services/personal-chat-history-service.ts
+- supabase/migrations/202610080044_phase31_2_2_personal_chat_history.sql
+- supabase/phase31_2_2_verify.sql
+- tests/phase31-2-2-personal-chat-history.test.mjs
+- PHASE31_2_2_CHANGED_FILES.txt
+
+REQUIRED SQL
+- supabase/migrations/202610080044_phase31_2_2_personal_chat_history.sql
+- Verify with supabase/phase31_2_2_verify.sql
+
+No native dependencies or Edge Function changes.

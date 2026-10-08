@@ -51,7 +51,6 @@ export default function AppLayout() {
         <Stack.Screen name="users/[userId]" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="groups/new" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="groups/[conversationId]" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="communities/index" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="communities/new" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="communities/join" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="communities/[communityId]" options={{ animation: 'slide_from_right' }} />

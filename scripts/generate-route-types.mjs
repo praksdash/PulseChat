@@ -16,8 +16,10 @@ const { EXPO_ROUTER_CTX_IGNORE } = require('expo-router/_ctx-shared');
 const routerRoot = path.join(root, 'src', 'app');
 process.env.EXPO_ROUTER_APP_ROOT = routerRoot;
 const declarations = getTypedRoutesDeclarationFile(requireContext(routerRoot, true, EXPO_ROUTER_CTX_IGNORE));
-if (!declarations?.includes('/calls') || !declarations.includes('/call/[callSessionId]')) {
-  throw new Error('Expo route generation did not include the call routes.');
+if (!declarations?.includes('/calls')
+    || !declarations.includes('/call/[callSessionId]')
+    || !declarations.includes('/auth/confirm')) {
+  throw new Error('Expo route generation did not include the required call and auth callback routes.');
 }
 fs.mkdirSync(path.join(root, '.expo/types'), { recursive: true });
 fs.writeFileSync(path.join(root, '.expo/types/router.d.ts'), declarations);

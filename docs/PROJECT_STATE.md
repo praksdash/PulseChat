@@ -1,8 +1,9 @@
 # PulseChat Project State
 
 ## Current phase
-Phase 31.2 — reversible ordinary-member suspension (source complete; live
-Supabase verification and two-account Android evidence pending).
+Phase 31.2.2 — Personal Delete chat / Clear chat on top of the Communities
+primary tab, member suspension and auth/message-request UI fixes. Source and
+automated checks are complete; live migration/device acceptance is pending.
 Phase 27.12 remains the completed calling baseline, while Phase 22–26 owner
 release gates remain independently required.
 
@@ -53,8 +54,16 @@ release gates remain independently required.
 - Phase 30.7 administrator-created 24-hour in-app emergency alerts
 - Phase 31.1 administrator-uploaded private PDFs for approved community members
 - Phase 31.2 owner/admin suspension and restoration of ordinary community members
+- Phase 31.2.1 primary navigation ordered Chats, Search, Communities, Profile
+- Phase 31.2.2 account-scoped Clear chat / Delete chat with durable personal history cutoffs
 
 ## Acceptance status
+- Phase 31.2.2 source implementation, PostgreSQL behavior tests, TypeScript,
+  lint, unit suite, secret scan and Android/web exports are complete. Apply the
+  new migration, run the live verifier and complete two-account/device checks
+  in `docs/PHASE31_2_2_ACCEPTANCE.md` before marking device acceptance complete.
+- Phase 31.2.1 automated QA, Android export and web export are complete. A
+  fresh Android build still needs owner verification on a narrow phone.
 - Phase 31.2 source implementation and automated QA are complete. Live
   migration verification and two-account Android suspend/restore evidence
   remain owner-side acceptance requirements.

@@ -73,17 +73,6 @@ export default function CommunitiesScreen() {
       edges={['top', 'bottom']}
       style={[styles.safeArea, { backgroundColor: theme.colors.background }]}>
       <View style={styles.topBar}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Back to profile"
-          onPress={() => router.canGoBack() ? router.back() : router.replace('/profile')}
-          style={styles.roundButton}>
-          <AppIcon
-            name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }}
-            size={24}
-            color={theme.colors.text}
-          />
-        </Pressable>
         <View style={styles.headerCopy}>
           <AppText accessibilityRole="header" variant="heading">Communities</AppText>
           <AppText variant="caption" tone="secondary">Approved spaces and requests</AppText>

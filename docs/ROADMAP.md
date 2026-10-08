@@ -74,6 +74,14 @@ links without exposing the Storage bucket publicly.
 Phase 31.2 adds reversible ordinary-member suspension: approved owners/admins
 can suspend or restore only `member` roles through a locked, version-checked
 RPC while privileged roles and direct table mutations remain protected.
+Phase 31.2.1 makes Communities the third primary tab, ordered after Chats and
+Search and before Profile, while preserving the existing community URL and
+all child routes without a duplicate community index screen.
+Phase 31.2.2 adds personal Clear chat and Delete chat: existing history is
+hidden for the caller across reads, search, unread counts and device caches;
+Delete also hides the chat row until a new message or direct-chat restart.
+Shared messages, media, participant roles and group membership remain intact.
+See `docs/PHASE31_2_2_ACCEPTANCE.md` for migration and device verification.
 
 See `docs/PHASE31_2_ACCEPTANCE.md`. Phase 31.3 must not begin until the Phase
 31.2 migration is applied, live verification returns all true, the two-account

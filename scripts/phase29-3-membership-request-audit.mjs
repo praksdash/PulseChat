@@ -18,7 +18,7 @@ export function auditCommunityMembershipRequests(root = defaultRoot) {
     'supabase/phase29_3_verify.sql',
     'src/services/community-service.ts',
     'src/types/community.ts',
-    'src/app/(app)/communities/index.tsx',
+    'src/app/(app)/(tabs)/communities.tsx',
     'src/app/(app)/communities/join.tsx',
     'src/app/(app)/communities/[communityId].tsx',
     'tests/phase29-3-membership-requests.test.mjs',

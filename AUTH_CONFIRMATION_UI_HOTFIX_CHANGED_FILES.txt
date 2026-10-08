@@ -1,0 +1,27 @@
+PulseChat email confirmation + message-request UI hotfix changed files
+
+ADDED
+- src/utils/auth-callback.ts
+- src/services/auth-callback-service.ts
+- src/app/auth/confirm.tsx
+- scripts/auth-confirmation-ui-hotfix-audit.mjs
+- tests/auth-confirmation-ui-hotfix.test.mjs
+- docs/AUTH_CONFIRMATION_UI_HOTFIX_ACCEPTANCE.md
+- AUTH_CONFIRMATION_UI_HOTFIX_README.txt
+- AUTH_CONFIRMATION_UI_HOTFIX_CHANGED_FILES.txt
+
+UPDATED
+- src/providers/auth-provider.tsx
+- src/app/_layout.tsx
+- src/components/ui/app-button.tsx
+- src/app/(app)/chat/[conversationId].tsx
+- scripts/generate-route-types.mjs
+- package.json
+- docs/PROJECT_STATE.md
+
+UNCHANGED EXTERNAL CONTRACTS
+- No Supabase SQL migration.
+- No Edge Function deployment.
+- No package/native dependency change.
+- Android package remains com.prakashdash.pulsechat.
+- Web Site URL remains https://praksdash.github.io/PulseChat/.

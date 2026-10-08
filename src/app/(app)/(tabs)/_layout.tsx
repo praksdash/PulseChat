@@ -86,6 +86,19 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="communities"
+        options={{
+          title: 'Communities',
+          tabBarIcon: ({ color, size }) => (
+            <AppIcon
+              name={{ ios: 'building.2.fill', android: 'apartment', web: 'apartment' }}
+              color={color}
+              size={size}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="profile"
         options={{
           title: 'Profile',

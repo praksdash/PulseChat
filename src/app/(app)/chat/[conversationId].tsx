@@ -1,3 +1,5 @@
+import { PersonalChatActionsModal } from '@/components/ui/personal-chat-actions-modal';
+import { subscribeToPersonalChatHistory } from '@/services/personal-chat-history-events';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
@@ -133,6 +135,7 @@ export default function ConversationScreen() {
   const [summary, setSummary] = useState<ConversationSummary | null>(null);
   const [isLoadingSummary, setIsLoadingSummary] = useState(true);
   const [summaryError, setSummaryError] = useState<string | null>(null);
+  const [chatOptionsVisible, setChatOptionsVisible] = useState(false);
   const [draft, setDraft] = useState('');
   const [attachmentMenuVisible, setAttachmentMenuVisible] = useState(false);
   const [mediaError, setMediaError] = useState<string | null>(null);
@@ -156,6 +159,12 @@ export default function ConversationScreen() {
   const wasOnlineRef = useRef(isOnline);
   const mountedRef = useRef(true);
   const summaryLoadSequenceRef = useRef(0);
+
+  useEffect(() => subscribeToPersonalChatHistory((event) => {
+    if (event.userId !== userId || event.conversation_id !== conversationId) return;
+    setReplyTarget(null); setEditingMessage(null); setSelectedMessage(null);
+    setReportTarget(null); setViewer(null); setFocusedMessageId(null);
+  }), [conversationId, userId]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -199,6 +208,12 @@ export default function ConversationScreen() {
   );
   const directMessagingAvailable = isAcceptedDirectContact || canSendIntroduction;
   const canUseMessageActions = !isDirectConversation || isAcceptedDirectContact;
+  const canStartDirectCall = Boolean(
+    isOnline
+    && relationship?.messaging_available === true
+    && !isStartingVoiceCall
+    && !isStartingVideoCall,
+  );
   const canObservePeerActivity = Boolean(isDirectConversation && relationship?.can_view_activity);
   const peerPresence = usePeerPresence(
     isDirectConversation ? summary?.peer_user_id : undefined,
@@ -991,17 +1006,21 @@ export default function ConversationScreen() {
             accessibilityRole="button"
             accessibilityLabel="Choose voice or video call"
             accessibilityState={{
-              disabled: !isOnline || relationship?.messaging_available !== true || isStartingVoiceCall || isStartingVideoCall,
+              disabled: !canStartDirectCall,
               busy: isStartingVoiceCall || isStartingVideoCall,
             }}
-            disabled={!isOnline || relationship?.messaging_available !== true || isStartingVoiceCall || isStartingVideoCall}
+            disabled={!canStartDirectCall}
             hitSlop={8}
             onPress={chooseCallType}
             style={styles.roundButton}>
             {isStartingVoiceCall || isStartingVideoCall ? (
               <ActivityIndicator accessibilityLabel="Starting call" accessibilityRole="progressbar" size="small" color={theme.colors.primary} />
             ) : (
-              <AppIcon name={{ ios: 'phone.arrow.up.right.fill', android: 'add_call', web: 'add_call' }} size={22} color={theme.colors.primary} />
+              <AppIcon
+                name={{ ios: 'phone.arrow.up.right.fill', android: 'add_call', web: 'add_call' }}
+                size={22}
+                color={canStartDirectCall ? theme.colors.primary : theme.colors.textTertiary}
+              />
             )}
           </Pressable>
         ) : null}
@@ -1031,11 +1050,7 @@ export default function ConversationScreen() {
           accessibilityState={{ disabled: !summary }}
           disabled={!summary}
           hitSlop={10}
-          onPress={summary?.kind === 'group' && conversationId
-            ? () => router.push({ pathname: '/groups/[conversationId]', params: { conversationId } })
-            : peerUserId
-              ? () => router.push({ pathname: '/users/[userId]', params: { userId: peerUserId } })
-              : undefined}
+          onPress={() => setChatOptionsVisible(true)}
           style={styles.roundButton}>
           <AppIcon name={{ ios: 'ellipsis', android: 'more_vert', web: 'more_vert' }} size={22} color={theme.colors.textSecondary} />
         </Pressable>
@@ -1073,27 +1088,33 @@ export default function ConversationScreen() {
               </View>
               {!directRequest.is_requester ? (
                 <View style={styles.requestActions}>
-                  <AppButton
-                    label="Accept"
-                    fullWidth={false}
-                    loading={isDecidingRequest}
-                    disabled={!isOnline}
-                    onPress={() => void applyRequestDecision('accept')}
-                  />
-                  <AppButton
-                    label="Decline"
-                    variant="secondary"
-                    fullWidth={false}
-                    disabled={isDecidingRequest || !isOnline}
-                    onPress={() => confirmRequestDecision('decline')}
-                  />
-                  <AppButton
-                    label="Block"
-                    variant="danger"
-                    fullWidth={false}
-                    disabled={isDecidingRequest || !isOnline}
-                    onPress={() => confirmRequestDecision('block')}
-                  />
+                  <View style={styles.requestActionCell}>
+                    <AppButton
+                      label="Accept"
+                      size="compact"
+                      loading={isDecidingRequest}
+                      disabled={!isOnline}
+                      onPress={() => void applyRequestDecision('accept')}
+                    />
+                  </View>
+                  <View style={styles.requestActionCell}>
+                    <AppButton
+                      label="Decline"
+                      size="compact"
+                      variant="secondary"
+                      disabled={isDecidingRequest || !isOnline}
+                      onPress={() => confirmRequestDecision('decline')}
+                    />
+                  </View>
+                  <View style={styles.requestActionCell}>
+                    <AppButton
+                      label="Block"
+                      size="compact"
+                      variant="danger"
+                      disabled={isDecidingRequest || !isOnline}
+                      onPress={() => confirmRequestDecision('block')}
+                    />
+                  </View>
                 </View>
               ) : null}
             </View>
@@ -1288,6 +1309,24 @@ export default function ConversationScreen() {
         onReaction={reactFromActions}
       />
 
+      {conversationId && userId ? <PersonalChatActionsModal
+        visible={chatOptionsVisible} userId={userId} conversationId={conversationId}
+        name={name} isOnline={isOnline}
+        hasPendingMessages={messages.some((message) => message.isOptimistic)}
+        onClose={() => setChatOptionsVisible(false)}
+        onOpenInfo={summary?.kind === 'group' && conversationId
+            ? () => router.push({ pathname: '/groups/[conversationId]', params: { conversationId } })
+            : peerUserId
+              ? () => router.push({ pathname: '/users/[userId]', params: { userId: peerUserId } })
+              : undefined}
+        onDone={(action) => {
+          setDraft(''); setReplyTarget(null); setEditingMessage(null);
+          setSelectedMessage(null); setViewer(null); setFocusedMessageId(null);
+          if (action === 'delete') router.replace('/chats');
+          else void reload();
+        }}
+      /> : null}
+
       <ReportModal
         visible={Boolean(reportTarget)}
         targetLabel={reportTarget?.senderDisplayName ?? (isDirectConversation ? name : 'this user')}
@@ -1334,7 +1373,8 @@ const styles = StyleSheet.create({
   privacyBanner: { minHeight: 58, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 8, gap: 12, borderBottomWidth: StyleSheet.hairlineWidth },
   privacyBannerCopy: { flex: 1, gap: 1 },
   requestBanner: { paddingHorizontal: 14, paddingVertical: 10, gap: 10, borderBottomWidth: StyleSheet.hairlineWidth },
-  requestActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  requestActions: { flexDirection: 'row', gap: 8 },
+  requestActionCell: { flex: 1, minWidth: 0 },
   searchResultBanner: { minHeight: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 12, borderBottomWidth: StyleSheet.hairlineWidth },
   searchResultCopy: { flex: 1, gap: 1 },
   composerContext: {

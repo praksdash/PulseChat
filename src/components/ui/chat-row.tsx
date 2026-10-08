@@ -20,9 +20,10 @@ export type ChatRowModel = {
 type ChatRowProps = {
   chat: ChatRowModel;
   onPress: () => void;
+  onLongPress?: () => void;
 };
 
-function ChatRowComponent({ chat, onPress }: ChatRowProps) {
+function ChatRowComponent({ chat, onPress, onLongPress }: ChatRowProps) {
   const theme = useAppTheme();
   const unreadLabel = chat.unread ? `${chat.unread > 99 ? 'more than 99' : chat.unread} unread` : 'No unread messages';
   const presenceLabel = chat.online ? 'Online' : 'Offline';
@@ -36,6 +37,7 @@ function ChatRowComponent({ chat, onPress }: ChatRowProps) {
         .join('. ')}
       accessibilityHint="Opens conversation"
       onPress={onPress}
+      onLongPress={onLongPress}
       style={({ pressed }) => [
         styles.row,
         { backgroundColor: pressed ? theme.colors.surfaceMuted : theme.colors.surface },
@@ -68,6 +70,7 @@ function ChatRowComponent({ chat, onPress }: ChatRowProps) {
 }
 
 function areChatRowPropsEqual(previous: ChatRowProps, next: ChatRowProps) {
+  if (previous.onPress !== next.onPress || previous.onLongPress !== next.onLongPress) return false;
   return previous.chat === next.chat
     || (
       previous.chat.id === next.chat.id

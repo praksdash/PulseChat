@@ -1,3 +1,6 @@
+import { syncAllPersonalChatHistory } from '@/services/personal-chat-history-service';
+import { isAfterHistoryCutoff, subscribeToPersonalChatHistory } from '@/services/personal-chat-history-events';
+import { PersonalChatActionsModal } from '@/components/ui/personal-chat-actions-modal';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Platform, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
@@ -77,6 +80,7 @@ export default function ChatsScreen() {
   const { user } = useAuth();
   const userId = user?.id;
   const { isOnline } = useConnectivity();
+  const [actionChat, setActionChat] = useState<ConversationListItem | null>(null);
   const [query, setQuery] = useState('');
   const [conversations, setConversations] = useState<ConversationListItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -86,6 +90,18 @@ export default function ChatsScreen() {
   const wasOnlineRef = useRef(isOnline);
   const mountedRef = useRef(true);
   const loadSequenceRef = useRef(0);
+
+  useEffect(() => subscribeToPersonalChatHistory((event) => {
+    if (event.userId !== userId) return;
+    loadSequenceRef.current += 1;
+    setConversations((current) => current.flatMap((row) => {
+      if (row.conversation_id !== event.conversation_id) return [row];
+      if (row.last_message_created_at && isAfterHistoryCutoff(row.last_message_created_at, event.cleared_at)) return [row];
+      if (event.hidden) return [];
+      return [{ ...row, last_message_preview: null, last_message_created_at: null,
+        last_message_sender_id: null, last_message_sender_name: null, unread_count: 0 }];
+    }));
+  }), [userId]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -121,6 +137,7 @@ export default function ChatsScreen() {
     }
 
     try {
+      if (userId) await syncAllPersonalChatHistory(userId);
       const data = await listMyConversations();
       if (!isLatestRequest()) return;
       setConversations(data);
@@ -209,8 +226,14 @@ export default function ChatsScreen() {
   const renderChatItem = useCallback(({ item }: { item: ConversationListItem }) => {
     const row = chatRows.get(item.conversation_id);
     if (!row) return null;
-    return <ChatRow chat={row} onPress={() => openChat(item)} />;
-  }, [chatRows, openChat]);
+    return <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <View style={{ flex: 1 }}><ChatRow chat={row} onPress={() => openChat(item)} onLongPress={() => setActionChat(item)} /></View>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Chat options for ${item.display_name}`}
+        onPress={() => setActionChat(item)} style={{ padding: 12, minWidth: 44, minHeight: 44, justifyContent: 'center' }}>
+        <AppIcon name={{ ios: 'ellipsis', android: 'more_vert', web: 'more_vert' }} size={22} color={theme.colors.textSecondary} />
+      </Pressable>
+    </View>;
+  }, [chatRows, openChat, theme.colors.textSecondary]);
 
   const renderContent = () => {
     if (isLoading && conversations.length === 0) {
@@ -352,6 +375,12 @@ export default function ChatsScreen() {
       ) : null}
 
       <View style={styles.content}>{renderContent()}</View>
+      {actionChat && userId ? <PersonalChatActionsModal visible userId={userId}
+        conversationId={actionChat.conversation_id} name={actionChat.display_name} isOnline={isOnline}
+        onClose={() => setActionChat(null)}
+        onDone={() => {
+          void loadConversations('background');
+        }} /> : null}
     </SafeAreaView>
   );
 }

@@ -18,7 +18,7 @@ export function auditCommunityCreation(root = defaultRoot) {
     'supabase/phase29_2_verify.sql',
     'src/services/community-service.ts',
     'src/types/community.ts',
-    'src/app/(app)/communities/index.tsx',
+    'src/app/(app)/(tabs)/communities.tsx',
     'src/app/(app)/communities/new.tsx',
     'src/app/(app)/communities/[communityId].tsx',
     'tests/phase29-2-community-creation.test.mjs',
@@ -38,7 +38,7 @@ export function auditCommunityCreation(root = defaultRoot) {
     'supabase/migrations/202609190030_phase29_2_community_creation.sql',
   ).toLowerCase();
   const service = read(root, 'src/services/community-service.ts');
-  const profileTab = read(root, 'src/app/(app)/(tabs)/profile.tsx');
+  const tabsLayout = read(root, 'src/app/(app)/(tabs)/_layout.tsx');
   const appLayout = read(root, 'src/app/(app)/_layout.tsx');
   const exportWrapper = read(root, 'scripts/phase24-expo-export.mjs');
   const verification = read(root, 'supabase/phase29_2_verify.sql').toLowerCase();
@@ -81,7 +81,7 @@ export function auditCommunityCreation(root = defaultRoot) {
       || !service.includes("supabase.rpc('get_my_community_profile'")) {
     failures.push('Community screens must use the bounded RPC service.');
   }
-  if (!profileTab.includes("router.push('/communities')")
+  if (!tabsLayout.includes('name="communities"')
       || !appLayout.includes('name="communities/new"')
       || !appLayout.includes('name="communities/[communityId]"')) {
     failures.push('Community creation and profile routes must be discoverable and registered.');

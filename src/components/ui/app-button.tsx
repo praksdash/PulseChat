@@ -6,6 +6,7 @@ import { useAppTheme } from '@/theme';
 import type { SymbolViewProps } from 'expo-symbols';
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type ButtonSize = 'default' | 'compact';
 
 type AppButtonProps = Omit<PressableProps, 'children' | 'style'> & {
   label: string;
@@ -13,6 +14,7 @@ type AppButtonProps = Omit<PressableProps, 'children' | 'style'> & {
   loading?: boolean;
   icon?: SymbolViewProps['name'];
   fullWidth?: boolean;
+  size?: ButtonSize;
 };
 
 export function AppButton({
@@ -22,6 +24,7 @@ export function AppButton({
   icon,
   disabled,
   fullWidth = true,
+  size = 'default',
   accessibilityLabel,
   accessibilityState,
   ...props
@@ -69,6 +72,7 @@ export function AppButton({
       {...props}
       style={({ pressed }) => [
         styles.base,
+        size === 'compact' && styles.compact,
         fullWidth && styles.fullWidth,
         {
           backgroundColor: pressed ? palette.pressed : palette.background,
@@ -85,7 +89,7 @@ export function AppButton({
       ) : (
         <View style={styles.content}>
           {icon ? <AppIcon name={icon} size={18} color={palette.text} /> : null}
-          <AppText variant="bodyStrong" style={{ color: palette.text }}>
+          <AppText variant={size === 'compact' ? 'captionStrong' : 'bodyStrong'} style={{ color: palette.text }}>
             {label}
           </AppText>
         </View>
@@ -104,6 +108,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   fullWidth: { width: '100%' },
+  compact: {
+    minHeight: 44,
+    borderRadius: 12,
+    paddingHorizontal: 10,
+  },
   content: {
     flexDirection: 'row',
     alignItems: 'center',

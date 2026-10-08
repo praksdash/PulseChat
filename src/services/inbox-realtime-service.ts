@@ -1,3 +1,4 @@
+import { applyPersonalChatHistory, syncAllPersonalChatHistory } from '@/services/personal-chat-history-service';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
 import { emitConversationActivity } from '@/services/conversation-events';
@@ -315,6 +316,15 @@ export function subscribeToUserInbox(userId: string) {
         .channel(`user:${userId}`, {
           config: { private: true },
         })
+        .on('broadcast', { event: 'personal_chat_history_changed' }, (event: unknown) => {
+          const state = extractPayload(event);
+          if (disposed || !state || typeof state.conversation_id !== 'string'
+            || typeof state.cleared_at !== 'string' || typeof state.hidden !== 'boolean'
+            || typeof state.version !== 'number' || !Number.isSafeInteger(state.version)) return;
+          void applyPersonalChatHistory(userId, { conversation_id: state.conversation_id,
+            cleared_at: state.cleared_at, hidden: state.hidden, version: state.version })
+            .catch((error) => console.warn('Unable to sync personal chat history:', error));
+        })
         .on('broadcast', { event: 'inbox_message' }, (event: unknown) => {
           const inboxMessage = parseInboxMessage(event);
           if (!inboxMessage || disposed) return;
@@ -429,6 +439,7 @@ export function subscribeToUserInbox(userId: string) {
           if (disposed) return;
 
           if (status === 'SUBSCRIBED') {
+            void syncAllPersonalChatHistory(userId).catch((error) => console.warn('Unable to sync personal chat history:', error));
             // Messages received while the app was closed/offline were persisted,
             // but no WebSocket existed to mark them delivered. Reconcile now.
             void markAllPendingDelivered()

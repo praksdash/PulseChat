@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { subscribeToPersonalChatHistory } from '@/services/personal-chat-history-events';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -92,6 +93,13 @@ export default function SearchScreen() {
   const [error, setError] = useState<string | null>(null);
   const [retryNonce, setRetryNonce] = useState(0);
   const requestSequence = useRef(0);
+
+  useEffect(() => subscribeToPersonalChatHistory((event) => {
+    if (event.userId !== user?.id) return;
+    requestSequence.current += 1;
+    setChats([]); setMessages([]); setHasMoreMessages(false); setIsLoadingMore(false);
+    setRetryNonce((value) => value + 1);
+  }), [user?.id]);
 
   const trimmedQuery = query.trim();
   const canSearch = trimmedQuery.length >= GLOBAL_SEARCH_MIN_LENGTH;

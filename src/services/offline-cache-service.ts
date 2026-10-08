@@ -8,6 +8,7 @@ import {
 import type { ConversationListItem, ConversationSummary } from '@/types/conversation';
 import type { MessagePageRow } from '@/types/message';
 import type { DirectMessageRequestState } from '@/types/direct-message-request';
+import { isAfterHistoryCutoff, type PersonalChatHistoryState } from '@/services/personal-chat-history-events';
 
 const CACHE_PREFIX = 'pulsechat.cache.v1';
 const MAX_CACHED_CONVERSATIONS = 60;
@@ -15,6 +16,49 @@ const MAX_CACHED_MESSAGES = 60;
 const MAX_WRITE_FINGERPRINTS = 160;
 const lastWrittenPayload = new Map<string, string>();
 const writeQueueByKey = new Map<string, Promise<void>>();
+const historyQueues = new Map<string, Promise<unknown>>();
+function historyKey(userId: string) { return `${CACHE_PREFIX}:history:${userId}`; }
+async function historyStates(userId: string) {
+  return (await readEnvelope<Record<string, PersonalChatHistoryState>>(historyKey(userId)))?.data ?? {};
+}
+
+function filterPersonalConversations(rows: ConversationListItem[], states: Record<string, PersonalChatHistoryState>) {
+  return rows.flatMap((row) => {
+    const state = states[row.conversation_id];
+    if (!state?.cleared_at) return [row];
+    const hasNewMessage = row.last_message_created_at && isAfterHistoryCutoff(row.last_message_created_at, state.cleared_at);
+    if (state.hidden && !hasNewMessage) return [];
+    return [hasNewMessage ? row : { ...row, last_message_preview: null, last_message_created_at: null,
+      last_message_sender_id: null, last_message_sender_name: null, unread_count: 0 }];
+  });
+}
+
+export async function applyPersonalChatHistoryCache(userId: string, state: PersonalChatHistoryState): Promise<boolean> {
+  const previous = historyQueues.get(userId) ?? Promise.resolve();
+  const operation = previous.catch(() => undefined).then(async () => {
+    const states = await historyStates(userId);
+    const old = states[state.conversation_id];
+    if (old && old.version >= state.version) return false;
+    states[state.conversation_id] = state;
+    const key = historyKey(userId);
+    const payload = JSON.stringify(states);
+    await localVaultSet(key, JSON.stringify({ savedAt: new Date().toISOString(), data: states }));
+    rememberWrittenPayload(key, payload);
+    // Reads and late writes also consult the durable cutoff. Removing old
+    // snapshots alone would allow an in-flight request to restore them.
+    if (state.cleared_at) {
+      const messages = await loadCachedConversationMessages(userId, state.conversation_id);
+      await writeEnvelope(messageListKey(userId, state.conversation_id), messages?.data ?? []);
+    }
+    const list = await readEnvelope<ConversationListItem[]>(conversationListKey(userId));
+    if (list) await cacheConversationList(userId, list.data);
+    return true;
+  });
+  historyQueues.set(userId, operation);
+  try { return await operation; } finally {
+    if (historyQueues.get(userId) === operation) historyQueues.delete(userId);
+  }
+}
 
 type CacheEnvelope<T> = {
   savedAt: string;
@@ -84,12 +128,13 @@ function writeEnvelope<T>(key: string, data: T) {
 
 export async function cacheConversationList(userId: string, conversations: ConversationListItem[]) {
   if (!userId) return;
-  await writeEnvelope(conversationListKey(userId), conversations.slice(0, MAX_CACHED_CONVERSATIONS));
+  await writeEnvelope(conversationListKey(userId), filterPersonalConversations(conversations, await historyStates(userId)).slice(0, MAX_CACHED_CONVERSATIONS));
 }
 
 export async function loadCachedConversationList(userId: string) {
   if (!userId) return null;
-  return readEnvelope<ConversationListItem[]>(conversationListKey(userId));
+  const cached = await readEnvelope<ConversationListItem[]>(conversationListKey(userId));
+  return cached ? { ...cached, data: filterPersonalConversations(cached.data, await historyStates(userId)) } : null;
 }
 
 
@@ -129,7 +174,8 @@ export async function cacheConversationMessages(
   if (!userId || !conversationId) return;
   // Signed URLs are bearer-style delivery artifacts. Persist only the durable
   // attachment path; an authorized online client must mint a fresh URL.
-  const durableRows = messages.slice(0, MAX_CACHED_MESSAGES).map((message) => ({
+  const state = (await historyStates(userId))[conversationId];
+  const durableRows = messages.filter((message) => isAfterHistoryCutoff(message.created_at, state?.cleared_at ?? null)).slice(0, MAX_CACHED_MESSAGES).map((message) => ({
     ...message,
     signed_media_url: null,
   }));
@@ -138,7 +184,9 @@ export async function cacheConversationMessages(
 
 export async function loadCachedConversationMessages(userId: string, conversationId: string) {
   if (!userId || !conversationId) return null;
-  return readEnvelope<MessagePageRow[]>(messageListKey(userId, conversationId));
+  const state = (await historyStates(userId))[conversationId];
+  const cached = await readEnvelope<MessagePageRow[]>(messageListKey(userId, conversationId));
+  return cached ? { ...cached, data: cached.data.filter((row) => isAfterHistoryCutoff(row.created_at, state?.cleared_at ?? null)) } : null;
 }
 
 export async function clearUserOfflineCache(userId: string) {
@@ -146,6 +194,7 @@ export async function clearUserOfflineCache(userId: string) {
   try {
     const belongsToUser = (key: string) => (
       key === conversationListKey(userId)
+      || key === historyKey(userId)
       || key.startsWith(`${CACHE_PREFIX}:messages:${userId}:`)
       || key.startsWith(`${CACHE_PREFIX}:summary:${userId}:`)
       || key.startsWith(`${CACHE_PREFIX}:direct-request:${userId}:`)

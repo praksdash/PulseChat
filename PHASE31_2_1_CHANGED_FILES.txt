@@ -1,0 +1,31 @@
+PulseChat Phase 31.2.1 changed files
+
+MOVED AND UPDATED
+- src/app/(app)/communities/index.tsx
+  -> src/app/(app)/(tabs)/communities.tsx
+
+UPDATED
+- src/app/(app)/(tabs)/_layout.tsx
+- src/app/(app)/(tabs)/profile.tsx
+- src/app/(app)/_layout.tsx
+- scripts/phase29-2-community-creation-audit.mjs
+- scripts/phase29-3-membership-request-audit.mjs
+- package.json
+- docs/ROADMAP.md
+- docs/PROJECT_STATE.md
+
+ADDED
+- scripts/phase31-2-1-community-tab-audit.mjs
+- tests/phase31-2-1-community-tab.test.mjs
+- docs/PHASE31_2_1_ACCEPTANCE.md
+- PHASE31_2_1_README.txt
+- PHASE31_2_1_CHANGED_FILES.txt
+
+UNCHANGED EXTERNAL CONTRACTS
+- No Supabase SQL migration or Edge Function deployment.
+- No package or native dependency change.
+- Android package remains com.prakashdash.pulsechat.
+- Existing /communities deep links and child routes remain valid.
+
+GIT COMMIT MESSAGE
+feat(navigation): add communities to the primary tab bar

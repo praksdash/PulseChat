@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
+import { subscribeToPersonalChatHistory } from '@/services/personal-chat-history-events';
+import { syncPersonalChatHistory, trackPendingChatMessages } from '@/services/personal-chat-history-service';
 import { useConnectivity } from '@/hooks/use-connectivity';
 
 import {
@@ -302,6 +304,7 @@ export function useConversationMessages(
   const { isOnline, checkNow: checkConnectivity } = useConnectivity();
   const mountedRef = useRef(true);
   const messagesRef = useRef<ChatMessage[]>([]);
+  const historyEpochRef = useRef(0);
   const activeConversationKeyRef = useRef<string | null>(null);
   const sendingTextIdsRef = useRef(new Set<string>());
   const sendingImageIdsRef = useRef(new Set<string>());
@@ -338,7 +341,9 @@ export function useConversationMessages(
     }
 
     const requestKey = `${currentUserId}:${conversationId}`;
+    const historyEpoch = historyEpochRef.current;
     const isCurrentConversation = () => (
+      historyEpochRef.current === historyEpoch &&
       mountedRef.current && activeConversationKeyRef.current === requestKey
     );
 
@@ -365,6 +370,7 @@ export function useConversationMessages(
     }
 
     try {
+      await syncPersonalChatHistory(currentUserId, conversationId);
       const page = await listConversationMessages(conversationId);
       if (!isCurrentConversation()) return;
       const serverMessages = mergeServerMessages([], page, currentUserId);
@@ -396,10 +402,12 @@ export function useConversationMessages(
     if (!conversationId || !currentUserId || !isOnline) return Promise.resolve();
     const requestKey = `${currentUserId}:${conversationId}`;
 
-    return refreshLatestCoalescerRef.current.run(requestKey, async () => {
+    const historyEpoch = historyEpochRef.current;
+    return refreshLatestCoalescerRef.current.run(`${requestKey}:${historyEpoch}`, async () => {
       try {
+        await syncPersonalChatHistory(currentUserId, conversationId);
         const page = await listConversationMessages(conversationId);
-        if (!mountedRef.current || activeConversationKeyRef.current !== requestKey) return;
+        if (!mountedRef.current || activeConversationKeyRef.current !== requestKey || historyEpochRef.current !== historyEpoch) return;
         setMessages((current) => mergeServerMessages(current, page, currentUserId));
         setLoadError(null);
         void cacheConversationMessages(currentUserId, conversationId, page);
@@ -414,10 +422,12 @@ export function useConversationMessages(
   const refreshOne = useCallback(async (messageId: string) => {
     if (!conversationId || !currentUserId || !isOnline) return;
     const requestKey = `${currentUserId}:${conversationId}`;
+    const historyEpoch = historyEpochRef.current;
     try {
       const detail = await getMessageDetail(messageId);
       if (
         !detail
+        || historyEpochRef.current !== historyEpoch
         || !mountedRef.current
         || activeConversationKeyRef.current !== requestKey
         || detail.conversation_id !== conversationId
@@ -428,6 +438,20 @@ export function useConversationMessages(
       if (isRetryableNetworkError(error)) void checkConnectivity();
     }
   }, [checkConnectivity, conversationId, currentUserId, isOnline]);
+
+  useEffect(() => {
+    if (!conversationId || !currentUserId) return;
+    trackPendingChatMessages(currentUserId, conversationId, messages.some((message) => message.isOptimistic));
+    return () => trackPendingChatMessages(currentUserId, conversationId, false);
+  }, [conversationId, currentUserId, messages]);
+
+  useEffect(() => subscribeToPersonalChatHistory((event) => {
+    if (event.userId !== currentUserId || event.conversation_id !== conversationId) return;
+    historyEpochRef.current += 1;
+    setMessages([]); messagesRef.current = [];
+    setIsSearchWindow(false); setHasMore(false); setIsLoadingOlder(false); setActionError(null);
+    void loadInitial();
+  }), [conversationId, currentUserId, loadInitial]);
 
   useEffect(() => {
     const conversationKey = currentUserId && conversationId
@@ -457,7 +481,8 @@ export function useConversationMessages(
       conversationId,
       onMessage: (message) => {
         if (!isCurrentConversation() || message.conversation_id !== conversationId) return;
-        setMessages((current) => mergeServerMessage(current, message, currentUserId));
+        // Personal history is checked by the authorized detail RPC. A raw
+        // delayed broadcast must not restore a cleared message.
         // INSERT broadcasts carry only the raw messages row. Fetch the
         // authorized projection so group chats receive sender identity, media,
         // reply and reaction metadata without waiting for a manual refresh.
@@ -502,7 +527,9 @@ export function useConversationMessages(
     }
 
     const requestKey = `${currentUserId}:${conversationId}`;
+    const historyEpoch = historyEpochRef.current;
     const isCurrentConversation = () => (
+      historyEpochRef.current === historyEpoch &&
       mountedRef.current && activeConversationKeyRef.current === requestKey
     );
 
@@ -543,7 +570,9 @@ export function useConversationMessages(
     }
 
     const requestKey = `${currentUserId}:${conversationId}`;
+    const historyEpoch = historyEpochRef.current;
     const isCurrentConversation = () => (
+      historyEpochRef.current === historyEpoch &&
       mountedRef.current && activeConversationKeyRef.current === requestKey
     );
     const oldestServerMessage = [...messages].reverse().find((message) => !message.isOptimistic);

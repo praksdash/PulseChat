@@ -12,6 +12,7 @@ import { isRetryableNetworkError } from '@/services/network-error-service';
 import { registerForPushNotifications, resumePushRegistration, suspendPushRegistration, unregisterNativePushNotifications } from '@/services/push-notification-service';
 import { disableStoredExpoPushToken } from '@/services/push-token-service';
 import type { Profile } from '@/types/profile';
+import { AUTH_CONFIRMATION_REDIRECT_URL } from '@/utils/auth-callback';
 import { getFriendlyAuthError } from '@/utils/auth-errors';
 import { createSessionRestorer } from '@/utils/session-restorer';
 
@@ -193,6 +194,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       email: email.trim().toLowerCase(),
       password,
       options: {
+        ...(Platform.OS === 'web' ? {} : { emailRedirectTo: AUTH_CONFIRMATION_REDIRECT_URL }),
         data: {
           display_name: displayName.trim(),
         },
