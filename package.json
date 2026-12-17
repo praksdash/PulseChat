@@ -220,7 +220,8 @@
     "test:community-general": "node --no-warnings --test tests/phase31-2-3-community-general.test.mjs",
     "check:android:phase31-2-3": "node scripts/phase24-expo-export.mjs android dist-phase31-2-3-android-check",
     "check:web:phase31-2-3": "node scripts/phase24-expo-export.mjs web dist-phase31-2-3-web-check",
-    "qa:phase31-2-3": "npm run verify && npm run audit:navigation:community-tab && npm run check:android:phase31-2-3 && npm run check:web:phase31-2-3"
+    "qa:phase31-2-3": "npm run verify && npm run audit:navigation:community-tab && npm run check:android:phase31-2-3 && npm run check:web:phase31-2-3",
+    "eas-build-pre-install": "npm install --global npm@11.9.0 && npm --version"
   },
   "private": true
 }
