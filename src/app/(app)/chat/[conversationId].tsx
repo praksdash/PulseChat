@@ -1314,7 +1314,9 @@ export default function ConversationScreen() {
         name={name} isOnline={isOnline}
         hasPendingMessages={messages.some((message) => message.isOptimistic)}
         onClose={() => setChatOptionsVisible(false)}
-        onOpenInfo={summary?.kind === 'group' && conversationId
+        onOpenInfo={summary?.community_id
+            ? () => router.push({ pathname: '/communities/[communityId]', params: { communityId: summary.community_id! } })
+            : summary?.kind === 'group' && conversationId
             ? () => router.push({ pathname: '/groups/[conversationId]', params: { conversationId } })
             : peerUserId
               ? () => router.push({ pathname: '/users/[userId]', params: { userId: peerUserId } })

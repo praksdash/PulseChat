@@ -1,3 +1,4 @@
+import { syncCommunityDiscussionAccess } from '@/services/community-discussion-service';
 import { applyPersonalChatHistory, syncAllPersonalChatHistory } from '@/services/personal-chat-history-service';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
@@ -349,6 +350,7 @@ export function subscribeToUserInbox(userId: string) {
           }
         })
         .on('broadcast', { event: 'group_membership_changed' }, (event: unknown) => {
+          void syncCommunityDiscussionAccess(userId).catch(console.warn);
           const payload = extractPayload(event);
           const conversationId = payload?.conversation_id;
           const changeType = payload?.change_type;
@@ -439,6 +441,7 @@ export function subscribeToUserInbox(userId: string) {
           if (disposed) return;
 
           if (status === 'SUBSCRIBED') {
+            void syncCommunityDiscussionAccess(userId).catch(console.warn);
             void syncAllPersonalChatHistory(userId).catch((error) => console.warn('Unable to sync personal chat history:', error));
             // Messages received while the app was closed/offline were persisted,
             // but no WebSocket existed to mark them delivered. Reconcile now.

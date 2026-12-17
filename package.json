@@ -215,7 +215,12 @@
     "test:chat-history": "node --no-warnings --test tests/phase31-2-2-personal-chat-history.test.mjs",
     "check:android:phase31-2-2": "node scripts/phase24-expo-export.mjs android dist-phase31-2-2-android-check",
     "check:web:phase31-2-2": "node scripts/phase24-expo-export.mjs web dist-phase31-2-2-web-check",
-    "qa:phase31-2-2": "npm run verify && npm run check:android:phase31-2-2 && npm run check:web:phase31-2-2"
+    "qa:phase31-2-2": "npm run verify && npm run check:android:phase31-2-2 && npm run check:web:phase31-2-2",
+    "upgrade:phase31-2-3": "node scripts/phase31-2-3-upgrade.mjs",
+    "test:community-general": "node --no-warnings --test tests/phase31-2-3-community-general.test.mjs",
+    "check:android:phase31-2-3": "node scripts/phase24-expo-export.mjs android dist-phase31-2-3-android-check",
+    "check:web:phase31-2-3": "node scripts/phase24-expo-export.mjs web dist-phase31-2-3-web-check",
+    "qa:phase31-2-3": "npm run verify && npm run audit:navigation:community-tab && npm run check:android:phase31-2-3 && npm run check:web:phase31-2-3"
   },
   "private": true
 }

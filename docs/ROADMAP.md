@@ -1,3 +1,9 @@
+## Current restored upgrade
+Phase 31.2.3 adds community-managed General beside official Announcements.
+Approved members participate; suspension/archival removes access. Personal
+clear/delete cutoffs survive restoration. Next: 31.3 moderation history and
+31.4 spam controls. Follow docs/PHASE31_2_3_ACCEPTANCE.md for live acceptance.
+
 # PulseChat Prototype V1 roadmap
 
 ## Current

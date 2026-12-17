@@ -920,6 +920,9 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      get_my_community_general_conversation: { Args: { target_community_id: string }; Returns: Json };
+      get_my_community_discussion_context: { Args: { target_conversation_id: string }; Returns: Json };
+      list_my_community_discussion_access: { Args: Record<string, never>; Returns: Json[] };
       list_my_chat_history_states: { Args: Record<PropertyKey, never>; Returns: Json[] };
       get_my_chat_history_state: {
         Args: { target_conversation_id: string };

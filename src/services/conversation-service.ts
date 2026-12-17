@@ -1,3 +1,4 @@
+import { getMyCommunityDiscussionContext } from '@/services/community-discussion-service';
 import { supabase } from '@/lib/supabase';
 import type { ConversationListItem, ConversationSummary } from '@/types/conversation';
 
@@ -50,7 +51,10 @@ export async function getConversationSummary(
     throw new Error(error.message);
   }
 
-  return data?.[0] ?? null;
+  const summary = data?.[0];
+  if (!summary) return null;
+  const context = summary.kind === 'group' ? await getMyCommunityDiscussionContext(conversationId) : null;
+  return { ...summary, community_id: context?.community_id ?? null };
 }
 export async function getMyTotalUnreadCount(): Promise<number> {
   const { data, error } = await supabase.rpc('get_my_total_unread_count', {});

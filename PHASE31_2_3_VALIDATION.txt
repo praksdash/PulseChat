@@ -1,0 +1,33 @@
+PulseChat Phase 31.2.3 restored upgrade — validation, 17 December 2026
+
+Source: user-provided New folder(1).zip, Phase 31.2.2.
+Configuration files and historical root runbooks were absent from that upload.
+
+Focused General suite: 4 passed, 0 failed.
+- General backfill/new-community creation and approved/outsider/anonymous access.
+- Suspension read/send denial and restoration with personal cutoff preservation.
+- Six generic management RPC guards; normal group add/rename regression;
+  archive/reactivate/rename/delete lifecycle.
+- Durable access revisions, cache write denial, account isolation and personal cutoff.
+
+Client TypeScript: PASS using a temporary Expo base configuration, src-only
+scope, regenerated router declarations and Expo/Router CSS type references.
+Targeted lint: PASS using temporary Expo flat configuration, with the existing
+react-hooks/set-state-in-effect pattern disabled. This is not a claim that the
+original project's omitted lint configuration or complete lint gate passed.
+Secret scan: PASS.
+
+Original unmodified source suite: 261 tests; 233 passed, 28 failed.
+Rebuilt source suite: 265 tests; 237 passed, the same 28 failed.
+Failure names match exactly. Existing failures concern missing root runbooks,
+app configuration and native/build settings. They are NOT waived for release.
+The full source/release gate must be rerun in the complete configured project.
+
+Temporary validation configuration/declarations are excluded from this ZIP.
+Android/web exports, live Supabase deployment, a signed APK/AAB build and
+physical-device/FCM acceptance were not performed. Restore/preserve your own
+configuration and complete PHASE31_2_3_README.txt and the device checklist.
+
+The migration is reconstructed for an installation that has not applied Phase
+31.2.3. If you already deployed the earlier Phase 31.2.3 migration, do not rerun
+it; use the existing deployment and run the included verifier first.

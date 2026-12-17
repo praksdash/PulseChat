@@ -1,3 +1,5 @@
+import { subscribeToGroupMembershipEvents } from '@/services/group-membership-events';
+import { syncCommunityDiscussionAccess } from '@/services/community-discussion-service';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
@@ -370,6 +372,7 @@ export function useConversationMessages(
     }
 
     try {
+      await syncCommunityDiscussionAccess(currentUserId);
       await syncPersonalChatHistory(currentUserId, conversationId);
       const page = await listConversationMessages(conversationId);
       if (!isCurrentConversation()) return;
@@ -405,7 +408,8 @@ export function useConversationMessages(
     const historyEpoch = historyEpochRef.current;
     return refreshLatestCoalescerRef.current.run(`${requestKey}:${historyEpoch}`, async () => {
       try {
-        await syncPersonalChatHistory(currentUserId, conversationId);
+        await syncCommunityDiscussionAccess(currentUserId);
+      await syncPersonalChatHistory(currentUserId, conversationId);
         const page = await listConversationMessages(conversationId);
         if (!mountedRef.current || activeConversationKeyRef.current !== requestKey || historyEpochRef.current !== historyEpoch) return;
         setMessages((current) => mergeServerMessages(current, page, currentUserId));
@@ -444,6 +448,14 @@ export function useConversationMessages(
     trackPendingChatMessages(currentUserId, conversationId, messages.some((message) => message.isOptimistic));
     return () => trackPendingChatMessages(currentUserId, conversationId, false);
   }, [conversationId, currentUserId, messages]);
+
+  useEffect(() => subscribeToGroupMembershipEvents((event) => {
+    if (event.conversationId !== conversationId || !['removed', 'left'].includes(event.changeType)) return;
+    historyEpochRef.current += 1;
+    messagesRef.current = []; setMessages([]);
+    setHasMore(false); setIsLoadingOlder(false); setIsInitialLoading(false);
+    setLoadError('This conversation is unavailable or your membership has changed.');
+  }), [conversationId]);
 
   useEffect(() => subscribeToPersonalChatHistory((event) => {
     if (event.userId !== currentUserId || event.conversation_id !== conversationId) return;
@@ -602,6 +614,7 @@ export function useConversationMessages(
 
   const sendPendingText = useCallback(async (pending: PendingTextOutboxMessage) => {
     if (!conversationId || !currentUserId || !isOnline) return;
+    const historyEpoch = historyEpochRef.current;
     const requestKey = `${pending.userId}:${pending.conversationId}`;
     if (activeConversationKeyRef.current !== requestKey) return;
     if (sendingTextIdsRef.current.has(pending.clientMessageId)) return;
@@ -622,7 +635,7 @@ export function useConversationMessages(
         replyToMessageId: pending.replyToMessageId,
       });
       await removePendingTextMessage(pending.userId, pending.clientMessageId);
-      if (!mountedRef.current || activeConversationKeyRef.current !== requestKey) return;
+      if (!mountedRef.current || historyEpochRef.current !== historyEpoch || activeConversationKeyRef.current !== requestKey) return;
       if (savedMessage.conversation_id !== pending.conversationId) return;
       setMessages((current) => mergeServerMessage(current, savedMessage, pending.userId));
       if (pending.replyToMessageId) void refreshOne(savedMessage.id);
@@ -631,7 +644,7 @@ export function useConversationMessages(
       await updatePendingTextFailure(pending.userId, pending.clientMessageId, getErrorText(error));
       const retryLater = !isOnline || isRetryableNetworkError(error);
       if (retryLater) void checkConnectivity();
-      if (!mountedRef.current || activeConversationKeyRef.current !== requestKey) return;
+      if (!mountedRef.current || historyEpochRef.current !== historyEpoch || activeConversationKeyRef.current !== requestKey) return;
       setMessages((current) => current.map((message) => (
         message.client_message_id === pending.clientMessageId
           ? { ...message, localState: retryLater ? 'queued' as const : 'failed' as const }
@@ -644,9 +657,10 @@ export function useConversationMessages(
 
   const flushPendingText = useCallback(async () => {
     if (!conversationId || !currentUserId) return;
+    const historyEpoch = historyEpochRef.current;
     const requestKey = `${currentUserId}:${conversationId}`;
     const pending = await listPendingTextMessages(currentUserId, conversationId);
-    if (!mountedRef.current || activeConversationKeyRef.current !== requestKey) return;
+    if (!mountedRef.current || historyEpochRef.current !== historyEpoch || activeConversationKeyRef.current !== requestKey) return;
     setMessages((current) => mergePendingTextMessages(current, pending));
     if (!isOnline) return;
 
@@ -696,12 +710,13 @@ export function useConversationMessages(
 
     setMessages((current) => [optimistic, ...current].sort(compareNewestFirst));
 
+    const historyEpoch = historyEpochRef.current;
     const requestKey = `${currentUserId}:${conversationId}`;
     void enqueuePendingTextMessage(pending).then(() => {
       if (isOnline) void sendPendingText(pending);
     }).catch((error) => {
       console.warn('Unable to persist outgoing message:', error);
-      if (!mountedRef.current || activeConversationKeyRef.current !== requestKey) return;
+      if (!mountedRef.current || historyEpochRef.current !== historyEpoch || activeConversationKeyRef.current !== requestKey) return;
       setMessages((current) => current.map((message) => (
         message.client_message_id === clientMessageId
           ? { ...message, localState: 'failed' as const }
@@ -718,6 +733,7 @@ export function useConversationMessages(
     replyToMessageId?: string | null,
   ) => {
     if (!conversationId || !currentUserId) return;
+    const historyEpoch = historyEpochRef.current;
     const requestKey = `${currentUserId}:${conversationId}`;
     if (activeConversationKeyRef.current !== requestKey) return;
     if (!isOnline) {
@@ -738,7 +754,7 @@ export function useConversationMessages(
       asset,
       replyToMessageId: replyToMessageId ?? null,
       onStage: (stage: Exclude<MediaSendStage, 'ready' | 'failed'>) => {
-        if (!mountedRef.current || activeConversationKeyRef.current !== requestKey) return;
+        if (!mountedRef.current || historyEpochRef.current !== historyEpoch || activeConversationKeyRef.current !== requestKey) return;
         setMessages((current) => current.map((message) => (
           message.client_message_id === clientMessageId
             ? { ...message, mediaSendStage: stage, localState: 'sending' as const }
@@ -747,7 +763,7 @@ export function useConversationMessages(
       },
     })
       .then((savedMessage) => {
-        if (!mountedRef.current || activeConversationKeyRef.current !== requestKey) return;
+        if (!mountedRef.current || historyEpochRef.current !== historyEpoch || activeConversationKeyRef.current !== requestKey) return;
         if (savedMessage.conversation_id !== conversationId) return;
         setMessages((current) => mergeServerMessage(current, savedMessage, currentUserId));
       })
@@ -755,7 +771,7 @@ export function useConversationMessages(
         console.warn('Unable to send image:', error);
         const retryLater = !isOnline || isRetryableNetworkError(error);
         if (retryLater) void checkConnectivity();
-        if (!mountedRef.current || activeConversationKeyRef.current !== requestKey) return;
+        if (!mountedRef.current || historyEpochRef.current !== historyEpoch || activeConversationKeyRef.current !== requestKey) return;
         setMessages((current) => current.map((message) => (
           message.client_message_id === clientMessageId
             ? {

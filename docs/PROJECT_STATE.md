@@ -1,3 +1,10 @@
+## Restored Phase 31.2.3 upgrade
+Community General discussion is reconstructed on top of the supplied Phase
+31.2.2 source. See PHASE31_2_3_README.txt and PHASE31_2_3_VALIDATION.txt.
+This source upload omitted root configuration; merge into the configured
+existing project. Live migration and device acceptance remain pending.
+Next implementation: Phase 31.3 moderation history, then 31.4 spam controls.
+
 # PulseChat Project State
 
 ## Current phase

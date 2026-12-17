@@ -77,3 +77,11 @@ export function clearPendingTextMessages(userId: string) {
     await localVaultRemove(outboxKey(userId));
   });
 }
+
+export function clearConversationPendingTextMessages(userId: string, conversationId: string) {
+ return mutateOutbox(async () => {
+  const current = await readOutbox(userId);
+  const next = current.filter((item) => item.conversationId !== conversationId);
+  if (next.length !== current.length) await localVaultSet(outboxKey(userId), JSON.stringify(next));
+ });
+}

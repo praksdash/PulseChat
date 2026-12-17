@@ -1,3 +1,4 @@
+import { syncCommunityDiscussionAccess } from '@/services/community-discussion-service';
 import { syncAllPersonalChatHistory } from '@/services/personal-chat-history-service';
 import { isAfterHistoryCutoff, subscribeToPersonalChatHistory } from '@/services/personal-chat-history-events';
 import { PersonalChatActionsModal } from '@/components/ui/personal-chat-actions-modal';
@@ -137,7 +138,7 @@ export default function ChatsScreen() {
     }
 
     try {
-      if (userId) await syncAllPersonalChatHistory(userId);
+      if (userId) { await syncCommunityDiscussionAccess(userId); await syncAllPersonalChatHistory(userId); }
       const data = await listMyConversations();
       if (!isLatestRequest()) return;
       setConversations(data);

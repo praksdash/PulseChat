@@ -135,8 +135,9 @@ export default function GroupInfoScreen() {
     return () => clearTimeout(timer);
   }, [addQuery, members, summary]);
 
-  const canManage = summary?.my_role === 'owner' || summary?.my_role === 'admin';
-  const isOwner = summary?.my_role === 'owner';
+  const isCommunityGeneral = Boolean(summary?.community_id);
+  const canManage = !isCommunityGeneral && (summary?.my_role === 'owner' || summary?.my_role === 'admin');
+  const isOwner = !isCommunityGeneral && summary?.my_role === 'owner';
   const avatarUri = getGroupAvatarPublicUrl(summary?.avatar_path);
   const memberCount = summary?.member_count ?? members.length;
 
@@ -390,7 +391,9 @@ export default function GroupInfoScreen() {
 
         {error ? <AppText accessibilityLiveRegion="assertive" accessibilityRole="alert" variant="caption" tone="danger">{error}</AppText> : null}
 
-        {isOwner ? (
+        {isCommunityGeneral ? (
+          <AppButton label="Open community" onPress={() => router.push({ pathname: '/communities/[communityId]', params: { communityId: summary.community_id! } })} />
+        ) : isOwner ? (
           <AppText variant="caption" tone="secondary">Transfer ownership to another member before leaving this group.</AppText>
         ) : (
           <AppButton label="Leave group" variant="danger" onPress={leaveGroup} />

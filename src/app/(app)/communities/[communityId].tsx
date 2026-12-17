@@ -1,5 +1,6 @@
+import { getMyCommunityGeneralConversation } from '@/services/community-discussion-service';
 import { router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -17,7 +18,7 @@ import {
   getMyCommunityProfile,
   rotateCommunityJoinCode,
 } from '@/services/community-service';
-import { subscribeToCommunityIdentityVerificationEvents } from '@/services/community-membership-events';
+import { subscribeToCommunityIdentityVerificationEvents, subscribeToCommunityMembershipEvents } from '@/services/community-membership-events';
 import { getAuthenticatedRequestError } from '@/services/network-error-service';
 import { useAppTheme } from '@/theme';
 import type { CommunityProfile, MyCommunityIdentity, ResidentRelationship } from '@/types/community';
@@ -38,6 +39,12 @@ function relationshipLabel(relationship: ResidentRelationship | null) {
 
 export default function CommunityProfileScreen() {
   const theme = useAppTheme();
+  const [generalError, setGeneralError] = useState<string | null>(null);
+  const [openingGeneral, setOpeningGeneral] = useState(false);
+  const generalBusy = useRef(false);
+  const profileSequence = useRef(0);
+  const generalSequence = useRef(0);
+  useEffect(() => () => { generalSequence.current += 1; }, []);
   const { communityId } = useLocalSearchParams<{ communityId?: string }>();
   const [community, setCommunity] = useState<CommunityProfile | null>(null);
   const [myIdentity, setMyIdentity] = useState<MyCommunityIdentity | null>(null);
@@ -49,6 +56,7 @@ export default function CommunityProfileScreen() {
   const [showCodeConfirmation, setShowCodeConfirmation] = useState(false);
 
   const loadProfile = useCallback(async () => {
+    const request = ++profileSequence.current;
     if (!communityId) {
       setError('This community link is invalid.');
       setIsLoading(false);
@@ -61,10 +69,12 @@ export default function CommunityProfileScreen() {
         getMyCommunityProfile(communityId),
         getMyCommunityIdentity(communityId),
       ]);
+      if (request !== profileSequence.current) return;
       if (!profile) setError('This community is unavailable or you are not an approved member.');
       setCommunity(profile);
       setMyIdentity(identity);
     } catch (loadError) {
+      if (request !== profileSequence.current) return;
       setError(getAuthenticatedRequestError(
         loadError,
         'Unable to load this community right now.',
@@ -72,12 +82,14 @@ export default function CommunityProfileScreen() {
       setCommunity(null);
       setMyIdentity(null);
     } finally {
-      setIsLoading(false);
+      if (request === profileSequence.current) setIsLoading(false);
     }
   }, [communityId]);
 
   useFocusEffect(useCallback(() => {
+    setOpeningGeneral(false); generalBusy.current = false;
     void loadProfile();
+    return () => { profileSequence.current += 1; generalSequence.current += 1; generalBusy.current = false; };
   }, [loadProfile]));
 
   useEffect(() => subscribeToCommunityIdentityVerificationEvents((event) => {
@@ -88,6 +100,29 @@ export default function CommunityProfileScreen() {
         console.warn('Unable to refresh community identity verification:', identityError);
       });
   }), [communityId]);
+
+  useEffect(() => subscribeToCommunityMembershipEvents((event) => {
+    if (event.communityId !== communityId) return;
+    generalSequence.current += 1; profileSequence.current += 1;
+    setOpeningGeneral(false); generalBusy.current = false;
+    if (event.status === 'approved') void loadProfile();
+    else { setCommunity(null); setMyIdentity(null); setIsLoading(false); setError('Approved community membership is required.'); }
+  }), [communityId, loadProfile]);
+
+  const openGeneral = async () => {
+    if (!communityId || generalBusy.current) return;
+    generalBusy.current = true; setOpeningGeneral(true); setGeneralError(null);
+    const sequence = ++generalSequence.current;
+    try {
+      const discussion = await getMyCommunityGeneralConversation(communityId);
+      if (sequence !== generalSequence.current) return;
+      router.push({ pathname: '/chat/[conversationId]', params: { conversationId: discussion.conversation_id, name: discussion.display_name } });
+    } catch (cause) {
+      if (sequence === generalSequence.current) setGeneralError(getAuthenticatedRequestError(cause, 'Connect to the internet and try opening General again.'));
+    } finally {
+      if (sequence === generalSequence.current) { generalBusy.current = false; setOpeningGeneral(false); }
+    }
+  };
 
   const generateJoinCode = async () => {
     if (!communityId || isGeneratingCode) return;
@@ -167,6 +202,38 @@ export default function CommunityProfileScreen() {
             </View>
           </SurfaceCard>
 
+          <SurfaceCard style={styles.adminCard}>
+            <AppText variant="heading">General discussion</AppText>
+            <AppText variant="caption" tone="secondary">Chat with approved members of your community.</AppText>
+            <AppButton label="Open General" loading={openingGeneral} onPress={() => void openGeneral()} />
+            {generalError ? <View accessibilityRole="alert"><AppText tone="danger">{generalError}</AppText></View> : null}
+          </SurfaceCard>
+
+          <SurfaceCard style={styles.adminCard}>
+            <View style={styles.detailRow}>
+              <View style={[styles.codeIcon, { backgroundColor: theme.colors.primarySoft }]}>
+                <AppIcon
+                  name={{ ios: 'megaphone.fill', android: 'campaign', web: 'campaign' }}
+                  size={23}
+                  color={theme.colors.primary}
+                />
+              </View>
+              <View style={styles.detailCopy}>
+                <AppText variant="bodyStrong">Official announcements</AppText>
+                <AppText variant="caption" tone="secondary">
+                  Read organised updates shared with approved community members.
+                </AppText>
+              </View>
+            </View>
+            <AppButton
+              label="Open announcements"
+              onPress={() => router.push({
+                pathname: '/communities/[communityId]/announcements',
+                params: { communityId: community.community_id },
+              })}
+            />
+          </SurfaceCard>
+
           <SurfaceCard style={styles.detailsCard}>
             <View style={styles.detailRow}>
               <AppIcon
@@ -197,30 +264,7 @@ export default function CommunityProfileScreen() {
             </View>
           </SurfaceCard>
 
-          <SurfaceCard style={styles.adminCard}>
-            <View style={styles.detailRow}>
-              <View style={[styles.codeIcon, { backgroundColor: theme.colors.primarySoft }]}>
-                <AppIcon
-                  name={{ ios: 'megaphone.fill', android: 'campaign', web: 'campaign' }}
-                  size={23}
-                  color={theme.colors.primary}
-                />
-              </View>
-              <View style={styles.detailCopy}>
-                <AppText variant="bodyStrong">Official announcements</AppText>
-                <AppText variant="caption" tone="secondary">
-                  Read organised updates shared with approved community members.
-                </AppText>
-              </View>
-            </View>
-            <AppButton
-              label="Open announcements"
-              onPress={() => router.push({
-                pathname: '/communities/[communityId]/announcements',
-                params: { communityId: community.community_id },
-              })}
-            />
-          </SurfaceCard>
+
 
           <SurfaceCard style={styles.adminCard}>
             <View style={styles.detailRow}>

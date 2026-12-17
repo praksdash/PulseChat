@@ -1,0 +1,33 @@
+Phase 31.2.3 restored upgrade
+
+UPDATED
+docs/PROJECT_STATE.md
+docs/ROADMAP.md
+package.json
+src/app/(app)/(tabs)/chats.tsx
+src/app/(app)/chat/[conversationId].tsx
+src/app/(app)/communities/[communityId].tsx
+src/app/(app)/groups/[conversationId].tsx
+src/hooks/use-conversation-messages.ts
+src/services/conversation-service.ts
+src/services/inbox-realtime-service.ts
+src/services/offline-cache-service.ts
+src/services/offline-outbox-service.ts
+src/types/conversation.ts
+src/types/database.ts
+
+ADDED
+PHASE31_2_3_README.txt
+PHASE31_2_3_VALIDATION.txt
+PHASE31_2_3_CHANGED_FILES.txt
+docs/PHASE31_2_3_ACCEPTANCE.md
+scripts/phase31-2-3-upgrade.mjs
+src/services/community-discussion-service.ts
+supabase/migrations/202610080045_phase31_2_3_community_general.sql
+supabase/phase31_2_3_verify.sql
+tests/phase31-2-3-community-general.test.mjs
+
+Copy over the existing configured project. Preserve root configuration/styles.
+Run the explicit upgrade command to back up/remove the obsolete community index.
+No new dependencies or Edge Function deployment required.
+Commit: feat(communities): add managed General discussions
