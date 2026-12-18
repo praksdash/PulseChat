@@ -1,10 +1,9 @@
-import { syncCommunityDiscussionAccess } from '@/services/community-discussion-service';
-import { syncAllPersonalChatHistory } from '@/services/personal-chat-history-service';
+import { conversationDisplayName } from '@/utils/chat-presentation';
 import { isAfterHistoryCutoff, subscribeToPersonalChatHistory } from '@/services/personal-chat-history-events';
 import { PersonalChatActionsModal } from '@/components/ui/personal-chat-actions-modal';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Platform, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react';
+import { ActivityIndicator, AppState, FlatList, Platform, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppButton, AppIcon, AppText, ChatRow, type ChatRowModel, EmptyState, SearchBar } from '@/components/ui';
@@ -18,9 +17,10 @@ import { useAuth } from '@/hooks/use-auth';
 import { useConnectivity } from '@/hooks/use-connectivity';
 import { getGroupAvatarPublicUrl } from '@/services/group-service';
 import { getAuthenticatedRequestError } from '@/services/network-error-service';
-import { cacheConversationList, loadCachedConversationList } from '@/services/offline-cache-service';
+import { cacheConversationList, filterCurrentConversationList, loadCachedConversationList } from '@/services/offline-cache-service';
 import { getAvatarPublicUrl } from '@/services/profile-service';
-import { listMyConversations } from '@/services/conversation-service';
+import { loadAuthorizedChatList, chatListFailureDetails } from '@/services/chat-list-loader';
+import { createTrailingRequestCoalescer } from '@/utils/trailing-request-coalescer';
 import { subscribeToConversationActivity } from '@/services/conversation-events';
 import { useAppTheme } from '@/theme';
 import type { ConversationListItem } from '@/types/conversation';
@@ -63,7 +63,8 @@ function toChatRow(item: ConversationListItem, currentUserId: string | undefined
 
   return {
     id: item.conversation_id,
-    name: item.display_name,
+    name: conversationDisplayName(item),
+    group: item.kind === 'group',
     avatarUri: item.kind === 'group'
       ? getGroupAvatarPublicUrl(item.avatar_path)
       : getAvatarPublicUrl(item.avatar_path),
@@ -86,11 +87,15 @@ export default function ChatsScreen() {
   const [conversations, setConversations] = useState<ConversationListItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [syncWarning, setSyncWarning] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isShowingCached, setIsShowingCached] = useState(false);
   const wasOnlineRef = useRef(isOnline);
   const mountedRef = useRef(true);
   const loadSequenceRef = useRef(0);
+  const activeUserId = useRef(userId);
+  const loadCoordinator = useRef(createTrailingRequestCoalescer());
+  const lastSnapshot = useRef<{ userId: string; rows: ConversationListItem[] } | null>(null);
 
   useEffect(() => subscribeToPersonalChatHistory((event) => {
     if (event.userId !== userId) return;
@@ -112,59 +117,80 @@ export default function ChatsScreen() {
     };
   }, []);
 
-  const loadConversations = useCallback(async (mode: 'load' | 'refresh' | 'background' = 'load') => {
+  useLayoutEffect(() => {
+    activeUserId.current = userId;
+    loadSequenceRef.current += 1;
+    lastSnapshot.current = null;
+    setConversations([]);
+    setError(null); setSyncWarning(null); setIsLoading(true);
+  }, [userId]);
+
+  const loadConversations = useCallback((mode: 'load' | 'refresh' | 'background' = 'load') => loadCoordinator.current.run(`${userId ?? 'signed-out'}:${isOnline}`, async () => {
+    if (!mountedRef.current || activeUserId.current !== userId) return;
     const requestSequence = ++loadSequenceRef.current;
     const isLatestRequest = () => (
-      mountedRef.current && loadSequenceRef.current === requestSequence
+      mountedRef.current && activeUserId.current === userId && loadSequenceRef.current === requestSequence
     );
 
     if (mode === 'load') setIsLoading(true);
     if (mode === 'refresh') setIsRefreshing(true);
     setError(null);
+    setSyncWarning(null);
+    if (!userId) { setIsLoading(false); setIsRefreshing(false); return; }
 
-    if (!isOnline && userId) {
-      const cached = await loadCachedConversationList(userId);
+    const fallbackRows = async () => {
+      const saved = await loadCachedConversationList(userId);
+      const previous = lastSnapshot.current?.userId === userId ? lastSnapshot.current.rows : saved?.data ?? [];
+      return filterCurrentConversationList(userId, previous);
+    };
+    if (!isOnline) {
+      const saved = await fallbackRows();
       if (!isLatestRequest()) return;
-      if (cached?.data?.length) {
-        setConversations(cached.data);
-        setIsShowingCached(true);
-        setError('Offline — showing conversations saved on this device.');
-      } else {
-        setError('You are offline and no saved conversations are available yet.');
-      }
-      setIsLoading(false);
-      setIsRefreshing(false);
+      setConversations(saved);
+      setIsShowingCached(saved.length > 0);
+      setError(saved.length > 0 ? 'Offline — showing conversations saved on this device.'
+        : 'You are offline and no saved conversations are available yet.');
+      setIsLoading(false); setIsRefreshing(false);
       return;
     }
 
     try {
-      if (userId) { await syncCommunityDiscussionAccess(userId); await syncAllPersonalChatHistory(userId); }
-      const data = await listMyConversations();
-      if (!isLatestRequest()) return;
-      setConversations(data);
-      setIsShowingCached(false);
-      if (userId) void cacheConversationList(userId, data);
-    } catch (loadError) {
-      console.warn('Unable to load conversations:', loadError);
-      const cached = userId ? await loadCachedConversationList(userId) : null;
-      if (!isLatestRequest()) return;
-      if (cached?.data?.length) {
-        setConversations(cached.data);
-        setIsShowingCached(true);
-        setError('Offline — showing conversations saved on this device.');
-      } else {
-        setError(getAuthenticatedRequestError(
-          loadError,
-          'Unable to load your conversations right now.',
-        ));
+      if (mode === 'load' && lastSnapshot.current?.userId !== userId) {
+        const saved = await loadCachedConversationList(userId);
+        if (!isLatestRequest()) return;
+        if (saved?.data.length) {
+          setConversations(saved.data); setIsShowingCached(true);
+          setError('Refreshing saved conversations…');
+        }
       }
+      const snapshot = await loadAuthorizedChatList(userId, isLatestRequest);
+      if (!snapshot || !isLatestRequest()) return;
+      lastSnapshot.current = { userId, rows: snapshot.conversations };
+      setConversations(snapshot.conversations);
+      setIsShowingCached(false);
+      setError(null);
+      if (snapshot.cacheReady) {
+        await cacheConversationList(userId, snapshot.conversations);
+      } else {
+        console.warn('Chat settings sync delayed:', snapshot.warnings);
+        setSyncWarning('Some chat settings are still syncing.');
+      }
+    } catch (loadError) {
+      console.warn('Unable to load conversations:', chatListFailureDetails(loadError));
+      const saved = await fallbackRows();
+      if (!isLatestRequest()) return;
+      setConversations(saved);
+      setIsShowingCached(saved.length > 0);
+      setError(saved.length > 0 ? 'Unable to refresh — showing saved conversations.' : getAuthenticatedRequestError(
+        loadError, 'Unable to load your conversations right now.',
+      ));
     } finally {
       if (isLatestRequest()) {
         setIsLoading(false);
         setIsRefreshing(false);
       }
     }
-  }, [isOnline, userId]);
+  }), [isOnline, userId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -180,6 +206,13 @@ export default function ChatsScreen() {
     const wasOnline = wasOnlineRef.current;
     wasOnlineRef.current = isOnline;
     if (!wasOnline && isOnline) void loadConversations('background');
+  }, [isOnline, loadConversations]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active' && isOnline) void loadConversations('background');
+    });
+    return () => subscription.remove();
   }, [isOnline, loadConversations]);
 
   const chatRows = useMemo(() => {
@@ -211,7 +244,7 @@ export default function ChatsScreen() {
       pathname: '/chat/[conversationId]',
       params: {
         conversationId: conversation.conversation_id,
-        name: conversation.display_name,
+        name: conversationDisplayName(conversation),
       },
     });
   }, []);
@@ -229,7 +262,7 @@ export default function ChatsScreen() {
     if (!row) return null;
     return <View style={{ flexDirection: 'row', alignItems: 'center' }}>
       <View style={{ flex: 1 }}><ChatRow chat={row} onPress={() => openChat(item)} onLongPress={() => setActionChat(item)} /></View>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Chat options for ${item.display_name}`}
+      <Pressable accessibilityRole="button" accessibilityLabel={`Chat options for ${conversationDisplayName(item)}`}
         onPress={() => setActionChat(item)} style={{ padding: 12, minWidth: 44, minHeight: 44, justifyContent: 'center' }}>
         <AppIcon name={{ ios: 'ellipsis', android: 'more_vert', web: 'more_vert' }} size={22} color={theme.colors.textSecondary} />
       </Pressable>
@@ -250,7 +283,7 @@ export default function ChatsScreen() {
       return (
         <View style={styles.centerState}>
           <EmptyState
-            icon={{ ios: 'wifi.exclamationmark', android: 'wifi_off', web: 'wifi_off' }}
+            icon={{ ios: 'exclamationmark.bubble', android: 'error_outline', web: 'error_outline' }}
             title="Chats unavailable"
             description={error}
           />
@@ -267,7 +300,7 @@ export default function ChatsScreen() {
           <EmptyState
             icon={{ ios: 'message.badge', android: 'chat_bubble', web: 'chat_bubble' }}
             title="No conversations yet"
-            description="Find someone on PulseChat and start your first direct conversation."
+            description="Find someone on PulseChat and say hello."
           />
           <View style={styles.actionWidth}>
             <AppButton
@@ -319,10 +352,10 @@ export default function ChatsScreen() {
   return (
     <SafeAreaView edges={['top']} style={[styles.safeArea, { backgroundColor: theme.colors.background }]}>
       <View style={styles.header}>
-        <View>
-          <AppText variant="title">PulseChat</AppText>
+        <View style={styles.headerCopy}>
+          <AppText variant="title" style={styles.screenTitle}>PulseChat</AppText>
           <AppText variant="caption" tone="secondary">
-            {unreadCount > 0
+            {isLoading && conversations.length === 0 ? 'Loading conversations…' : error && conversations.length === 0 ? 'Your conversations' : unreadCount > 0
               ? `${unreadCount} unread`
               : (conversations.length === 1 ? '1 conversation' : `${conversations.length} conversations`)}
           </AppText>
@@ -375,9 +408,13 @@ export default function ChatsScreen() {
         </View>
       ) : null}
 
+      {syncWarning ? <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.inlineError, { backgroundColor: theme.colors.surfaceMuted }]}>
+        <AppText variant="caption" tone="secondary">{syncWarning}</AppText>
+        <AppButton label="Retry sync" variant="ghost" size="compact" onPress={() => void loadConversations('background')} />
+      </View> : null}
       <View style={styles.content}>{renderContent()}</View>
       {actionChat && userId ? <PersonalChatActionsModal visible userId={userId}
-        conversationId={actionChat.conversation_id} name={actionChat.display_name} isOnline={isOnline}
+        conversationId={actionChat.conversation_id} name={conversationDisplayName(actionChat)} isOnline={isOnline}
         onClose={() => setActionChat(null)}
         onDone={() => {
           void loadConversations('background');
@@ -390,19 +427,23 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   header: {
     paddingHorizontal: 18,
-    paddingTop: 12,
-    paddingBottom: 14,
+    paddingTop: 8,
+    paddingBottom: 10,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 10,
   },
+  headerCopy: { flex: 1, minWidth: 140 },
+  screenTitle: { fontSize: 24, lineHeight: 30 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   headerButton: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
-  searchWrap: { paddingHorizontal: 16, paddingBottom: 12 },
+  searchWrap: { paddingHorizontal: 16, paddingBottom: 10 },
   inlineError: { marginHorizontal: 16, marginBottom: 10, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9 },
   content: { flex: 1 },
-  list: { flex: 1, borderTopLeftRadius: 22, borderTopRightRadius: 22, overflow: 'hidden' },
-  listContent: { paddingTop: 4, paddingBottom: 12 },
-  centerState: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 22, paddingBottom: 70, gap: 18 },
+  list: { flex: 1, borderTopLeftRadius: 16, borderTopRightRadius: 16, overflow: 'hidden' },
+  listContent: { paddingTop: 4, paddingBottom: 10 },
+  centerState: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 22, paddingBottom: 24, gap: 18 },
   actionWidth: { width: '100%', maxWidth: 280 },
 });

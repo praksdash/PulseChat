@@ -8,15 +8,21 @@ export function trackPendingChatMessages(userId: string, conversationId: string,
   const key = `${userId}:${conversationId}`;
   if (pending) pendingChats.add(key); else pendingChats.delete(key);
 }
-export async function syncAllPersonalChatHistory(userId: string) {
-  const { data, error } = await supabase.rpc('list_my_chat_history_states', {});
-  if (error) throw new Error(error.message);
-  for (const state of data ?? []) await applyPersonalChatHistory(userId, state as PersonalChatHistoryState);
+export async function syncAllPersonalChatHistory(userId: string, isCurrent: () => boolean = () => true, signal?: AbortSignal) {
+  let request = supabase.rpc('list_my_chat_history_states', {});
+  if (signal) request = request.abortSignal(signal);
+  const { data, error, status } = await request;
+  if (error) throw Object.assign(new Error(error.message), { code: error.code, status });
+  for (const state of data ?? []) {
+    if (!isCurrent()) return;
+    await applyPersonalChatHistory(userId, state as PersonalChatHistoryState, isCurrent);
+  }
 }
 
-export async function applyPersonalChatHistory(userId: string, state: PersonalChatHistoryState) {
+export async function applyPersonalChatHistory(userId: string, state: PersonalChatHistoryState, isCurrent: () => boolean = () => true) {
+  if (!isCurrent()) return;
   const changed = await applyPersonalChatHistoryCache(userId, state);
-  if (changed && state.cleared_at) {
+  if (changed && state.cleared_at && isCurrent()) {
     emitPersonalChatHistory({ ...state, userId });
     emitConversationActivity({ type: 'read', conversationId: state.conversation_id });
   }

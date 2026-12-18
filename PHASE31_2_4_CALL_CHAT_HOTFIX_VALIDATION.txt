@@ -1,0 +1,33 @@
+Phase 31.2.4 call/chat hotfix — validation, 18 December 2026
+
+PASS
+- Nine focused tests, 9 passed / 0 failed:
+  authorized list with partial transient sync failure; bounded retry; no retry
+  for missing schema/privileges/invalid session; list failure without fake empty
+  success; sanitized diagnostics; stale-account/request suppression; latest
+  durable filter; deadlines even if an SDK ignores cancellation; call duration
+  formatting and authoritative timer/cleanup behavior.
+- Client TypeScript with regenerated router declarations: PASS.
+- Targeted lint of changed source: PASS.
+- Wider supplied-source suite: 282 tests, 254 passed, same 28 baseline failures.
+  Failure names match the preceding source exactly; no new failure names.
+- Secret scan: PASS.
+- ZIP integrity and packaged source-byte validation: PASS.
+
+LIMITS
+The supplied source lacks original root configuration and historical runbooks.
+The existing 28 source/release-audit failures remain unresolved and are not
+waived. Run full verification in the complete configured project after merging.
+TypeScript used the temporary Expo src-only setup/CSS declarations already
+used for the prior overlay. Targeted lint used temporary Expo flat settings,
+with the existing react-hooks/set-state-in-effect pattern disabled. None of
+these temporary configuration files is included in this overlay.
+
+No rendered UI/physical-device/real audio test, signed APK/AAB, native export,
+live Supabase request, server deployment or database change was performed.
+The screenshots do not establish the precise production failure. The changes
+fix a specific loader weakness, improve retry/cache UX and preserve diagnostic
+metadata; persistent backend errors still need server-side investigation.
+
+Requires the working Phase 31.2.4 source and Phase 31.2.3 database deployment.
+No package-manager, app identity, Firebase or EAS configuration is changed.

@@ -1,0 +1,32 @@
+Phase 31.2.4 — call/chat hotfix overlay
+
+UPDATED
+- src/app/(app)/(tabs)/chats.tsx
+- src/app/(app)/chat/[conversationId].tsx
+- src/app/(app)/call/[callSessionId].tsx
+- src/app/(app)/incoming-call/[callSessionId].tsx
+- src/services/conversation-service.ts
+- src/services/community-discussion-service.ts
+- src/services/personal-chat-history-service.ts
+- src/services/offline-cache-service.ts
+- src/components/calls/voice-call-controls.tsx
+
+ADDED
+- src/services/chat-list-loader.ts
+- src/components/calls/call-type-modal.tsx
+- src/hooks/use-active-call-time.ts
+- src/utils/active-call-time.ts
+- tests/phase31-2-4-call-chat-hotfix.test.mjs
+- docs/PHASE31_2_4_CALL_CHAT_HOTFIX_ACCEPTANCE.md
+- PHASE31_2_4_CALL_CHAT_HOTFIX_README.txt
+- PHASE31_2_4_CALL_CHAT_HOTFIX_VALIDATION.txt
+- PHASE31_2_4_CALL_CHAT_HOTFIX_CHANGED_FILES.txt
+
+No package.json/lockfile/EAS/app/native/Firebase/signing/environment changes.
+No SQL migration, database permission change or Edge Function deployment.
+Requires the working Phase 31.2.4 app source and Phase 31.2.3 database.
+The call-state monitor, media adapters, call lifecycle RPCs and video media UI
+are unchanged. New call time is a display-only authorized read/local fallback.
+
+Commit: fix(chat): recover transient loads and polish call controls
+Next implementation remains 31.3 moderation history.

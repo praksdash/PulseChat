@@ -1,12 +1,13 @@
-## Current restored upgrade
-Phase 31.2.3 adds community-managed General beside official Announcements.
-Approved members participate; suspension/archival removes access. Personal
-clear/delete cutoffs survive restoration. Next: 31.3 moderation history and
-31.4 spam controls. Follow docs/PHASE31_2_3_ACCEPTANCE.md for live acceptance.
-
 # PulseChat Prototype V1 roadmap
 
-## Current
+## Current UI upgrade
+Phase 31.2.4 polishes Chats, Profile, sign-in, personal chat actions and their
+loading/error states. It adds a working password-recovery route and readable
+fallback avatars. No database migration is needed; live Auth redirect setup and
+device acceptance are documented in `docs/PHASE31_2_4_ACCEPTANCE.md`.
+Next: **31.3 moderation history**, then **31.4 spam controls**.
+
+## Calling baseline
 
 Phase 27 is the stable development baseline: PulseChat 1.0.1 (25) includes
 private one-to-one Android voice/video calling, background incoming-call

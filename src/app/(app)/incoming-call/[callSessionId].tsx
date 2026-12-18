@@ -1,3 +1,4 @@
+import { useActiveCallTime } from '@/hooks/use-active-call-time';
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -7,6 +8,7 @@ import {
   BackHandler,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Vibration,
   View,
@@ -56,6 +58,7 @@ export default function IncomingVoiceCallScreen() {
   const [call, setCall] = useState<IncomingVoiceCall | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [stage, setStage] = useState<IncomingCallStage>('ringing');
+  const elapsed = useActiveCallTime(callSessionId, stage === 'active');
   const [isSilenced, setIsSilenced] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isMuted, setIsMuted] = useState(false);
@@ -394,12 +397,12 @@ export default function IncomingVoiceCallScreen() {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.colors.background }]}> 
-      <View style={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.identity}>
           <Avatar
             name={call.caller_display_name}
             uri={getAvatarPublicUrl(call.caller_avatar_path)}
-            size={112}
+            size={96}
           />
           <AppText variant="title" numberOfLines={2} style={styles.centerText}>
             {call.caller_display_name}
@@ -408,10 +411,11 @@ export default function IncomingVoiceCallScreen() {
             {stage === 'answering' || stage === 'joining' ? (
               <ActivityIndicator size="small" color={theme.colors.primary} />
             ) : null}
-            <AppText tone={stage === 'active' ? 'success' : 'secondary'}>
+            <AppText style={styles.statusText} tone={stage === 'active' ? 'success' : 'secondary'}>
               {callStatusText}
             </AppText>
           </View>
+          {elapsed ? <AppText variant="heading" tone="secondary" style={styles.timer}>{elapsed}</AppText> : null}
           {errorMessage ? (
             <AppText tone="danger" variant="caption" style={styles.centerText} accessibilityRole="alert">
               {errorMessage}
@@ -507,18 +511,20 @@ export default function IncomingVoiceCallScreen() {
         <AppText variant="micro" tone="tertiary" style={styles.scopeNote}>
           Private one-to-one voice call
         </AppText>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  content: { flex: 1, alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24, paddingVertical: 56 },
+  content: { flexGrow: 1, alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 28, gap: 32 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, paddingHorizontal: 28 },
-  identity: { alignItems: 'center', gap: 14, marginTop: 72 },
+  identity: { alignItems: 'center', gap: 12, paddingTop: 32, width: '100%' },
   centerText: { textAlign: 'center' },
-  statusRow: { minHeight: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
+  timer: { fontVariant: ['tabular-nums'] },
+  statusText: { textAlign: 'center', flexShrink: 1 },
+  statusRow: { width: '100%', minHeight: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
   incomingActions: { width: '100%', maxWidth: 360, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-around', gap: 12 },
   incomingAction: { minWidth: 78, alignItems: 'center', gap: 9 },
   roundAction: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center' },

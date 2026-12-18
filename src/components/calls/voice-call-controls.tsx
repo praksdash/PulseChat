@@ -47,7 +47,7 @@ export function VoiceCallControls({
             },
           ]}>
           {busyControl === 'mute' ? (
-            <ActivityIndicator color={theme.colors.primary} />
+            <ActivityIndicator color={isMuted ? theme.colors.onPrimary : theme.colors.primary} />
           ) : (
             <AppIcon
               name={{
@@ -87,7 +87,7 @@ export function VoiceCallControls({
             },
           ]}>
           {busyControl === 'speaker' ? (
-            <ActivityIndicator color={theme.colors.primary} />
+            <ActivityIndicator color={isSpeakerEnabled ? theme.colors.onPrimary : theme.colors.primary} />
           ) : (
             <AppIcon
               name={{ ios: 'speaker.wave.2.fill', android: 'volume_up', web: 'volume_up' }}
@@ -133,7 +133,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-around',
-    gap: 14,
+    gap: 10,
+    flexWrap: 'wrap',
   },
   action: { minWidth: 78, alignItems: 'center', gap: 9 },
   mediaButton: {

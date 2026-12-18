@@ -1,3 +1,5 @@
+import { CallTypeModal } from '@/components/calls/call-type-modal';
+import { conversationDisplayName } from '@/utils/chat-presentation';
 import { PersonalChatActionsModal } from '@/components/ui/personal-chat-actions-modal';
 import { subscribeToPersonalChatHistory } from '@/services/personal-chat-history-events';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -135,6 +137,7 @@ export default function ConversationScreen() {
   const [summary, setSummary] = useState<ConversationSummary | null>(null);
   const [isLoadingSummary, setIsLoadingSummary] = useState(true);
   const [summaryError, setSummaryError] = useState<string | null>(null);
+  const [callTypeVisible, setCallTypeVisible] = useState(false);
   const [chatOptionsVisible, setChatOptionsVisible] = useState(false);
   const [draft, setDraft] = useState('');
   const [attachmentMenuVisible, setAttachmentMenuVisible] = useState(false);
@@ -400,7 +403,7 @@ export default function ConversationScreen() {
     void exitMessageSearchWindow();
   }, [exitMessageSearchWindow]);
 
-  const name = summary?.display_name ?? fallbackName ?? 'Conversation';
+  const name = summary ? conversationDisplayName(summary) : fallbackName ?? 'Conversation';
   const avatarUri = summary?.kind === 'group'
     ? getGroupAvatarPublicUrl(summary.avatar_path)
     : getAvatarPublicUrl(summary?.avatar_path);
@@ -952,15 +955,7 @@ export default function ConversationScreen() {
 
   const chooseCallType = () => {
     if (isStartingVoiceCall || isStartingVideoCall) return;
-    Alert.alert(
-      `Call ${name}`,
-      'Choose how you want to call.',
-      [
-        { text: 'Voice call', onPress: () => void startVoiceCall() },
-        { text: 'Video call', onPress: () => void startVideoCall() },
-        { text: 'Cancel', style: 'cancel' },
-      ],
-    );
+    setCallTypeVisible(true);
   };
 
   const contextMessage = editingMessage ?? replyTarget;
@@ -1309,6 +1304,8 @@ export default function ConversationScreen() {
         onReaction={reactFromActions}
       />
 
+      <CallTypeModal visible={callTypeVisible} name={name} onClose={() => setCallTypeVisible(false)}
+        onVoice={() => void startVoiceCall()} onVideo={() => void startVideoCall()} />
       {conversationId && userId ? <PersonalChatActionsModal
         visible={chatOptionsVisible} userId={userId} conversationId={conversationId}
         name={name} isOnline={isOnline}

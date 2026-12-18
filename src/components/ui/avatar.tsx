@@ -1,3 +1,4 @@
+import { avatarColor, avatarInitials } from '@/utils/chat-presentation';
 import { Image } from 'expo-image';
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -13,15 +14,6 @@ type AvatarProps = {
   accent?: string;
 };
 
-function getInitials(name: string) {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join('');
-}
-
 function AvatarComponent({ name, uri, size = 52, online = false, accent }: AvatarProps) {
   const theme = useAppTheme();
   const badgeSize = Math.max(12, Math.round(size * 0.26));
@@ -35,7 +27,7 @@ function AvatarComponent({ name, uri, size = 52, online = false, accent }: Avata
             width: size,
             height: size,
             borderRadius: size / 2,
-            backgroundColor: accent ?? theme.colors.primary,
+            backgroundColor: accent ?? avatarColor(name),
             overflow: 'hidden',
           },
         ]}>
@@ -51,8 +43,8 @@ function AvatarComponent({ name, uri, size = 52, online = false, accent }: Avata
         ) : (
           <AppText
             tone="inverse"
-            style={{ fontSize: Math.round(size * 0.34), fontWeight: '800' }}>
-            {getInitials(name) || 'P'}
+            style={{ color: accent ? theme.colors.onPrimary : theme.colors.onAvatar, fontSize: Math.round(size * 0.34), fontWeight: '800' }}>
+            {avatarInitials(name) || 'P'}
           </AppText>
         )}
       </View>

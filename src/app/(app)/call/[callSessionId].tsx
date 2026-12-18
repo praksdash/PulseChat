@@ -1,6 +1,7 @@
+import { useActiveCallTime } from '@/hooks/use-active-call-time';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { VoiceCallControls } from '@/components/calls';
@@ -45,6 +46,7 @@ export default function OutgoingVoiceCallScreen() {
   const ringExpiresAt = firstParam(params.ringExpiresAt);
 
   const [stage, setStage] = useState<CallStage>('connecting');
+  const elapsed = useActiveCallTime(callSessionId, stage === 'active');
   const [callStatus, setCallStatus] = useState<CallSessionStatus>('ringing');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [controlError, setControlError] = useState<string | null>(null);
@@ -247,9 +249,9 @@ export default function OutgoingVoiceCallScreen() {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.colors.background }]}> 
-      <View style={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.identity}>
-          <Avatar name={peerName} size={112} />
+          <Avatar name={peerName} size={96} />
           <AppText variant="title" numberOfLines={2} style={styles.centerText}>
             {peerName}
           </AppText>
@@ -262,11 +264,12 @@ export default function OutgoingVoiceCallScreen() {
               {stage === 'connecting' || stage === 'joining' ? (
                 <ActivityIndicator size="small" color={theme.colors.primary} />
               ) : null}
-              <AppText tone={stage === 'active' ? 'success' : 'secondary'}>
+              <AppText style={styles.statusText} tone={stage === 'active' ? 'success' : 'secondary'}>
                 {statusLabel}
               </AppText>
             </View>
           )}
+          {elapsed ? <AppText variant="heading" tone="secondary" style={styles.timer}>{elapsed}</AppText> : null}
           {controlError ? (
             <AppText tone="danger" variant="caption" accessibilityRole="alert">
               {controlError}
@@ -317,17 +320,19 @@ export default function OutgoingVoiceCallScreen() {
         <AppText variant="micro" tone="tertiary" style={styles.scopeNote}>
           Private one-to-one voice call
         </AppText>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  content: { flex: 1, alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24, paddingVertical: 56 },
-  identity: { alignItems: 'center', gap: 14, marginTop: 72 },
+  content: { flexGrow: 1, alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 28, gap: 32 },
+  identity: { alignItems: 'center', gap: 12, paddingTop: 32, width: '100%' },
   centerText: { textAlign: 'center' },
-  statusRow: { minHeight: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
+  timer: { fontVariant: ['tabular-nums'] },
+  statusText: { textAlign: 'center', flexShrink: 1 },
+  statusRow: { width: '100%', minHeight: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
   callActions: { alignItems: 'center', gap: 10 },
   endButton: { width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center' },
   errorAction: { width: '100%', maxWidth: 300 },

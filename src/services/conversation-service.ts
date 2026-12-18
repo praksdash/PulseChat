@@ -26,13 +26,14 @@ export async function createOrGetDirectConversation(targetUserId: string): Promi
 
 export async function listMyConversations(
   limit = DEFAULT_CONVERSATION_LIMIT,
+  signal?: AbortSignal,
 ): Promise<ConversationListItem[]> {
-  const { data, error } = await supabase.rpc('list_my_conversations', {
-    result_limit: limit,
-  });
+  let request = supabase.rpc('list_my_conversations', { result_limit: limit });
+  if (signal) request = request.abortSignal(signal);
+  const { data, error, status } = await request;
 
   if (error) {
-    throw new Error(error.message);
+    throw Object.assign(new Error(error.message), { code: error.code, status });
   }
 
   return data ?? [];

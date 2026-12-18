@@ -1,4 +1,5 @@
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { AppButton } from './app-button';
 import { AppText } from './app-text';
@@ -28,10 +29,13 @@ export function ConfirmActionModal({
   onCancel,
 }: ConfirmActionModalProps) {
   const theme = useAppTheme();
+  const { width, height, fontScale } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const stackActions = width < 360 || fontScale > 1.3;
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <View style={[styles.backdrop, { backgroundColor: theme.colors.overlay }]}>
+      <View style={[styles.backdrop, { backgroundColor: theme.colors.overlay, paddingTop: Math.max(20, insets.top), paddingBottom: Math.max(20, insets.bottom) }]}>
         {/*
           Keep the dismiss target as a sibling of the dialog card. React Native
           Web renders Pressable with accessibilityRole="button" as a native
@@ -47,19 +51,20 @@ export function ConfirmActionModal({
           onPress={loading ? undefined : onCancel}
         />
 
-        <View
+        <ScrollView
+          contentContainerStyle={styles.cardContent}
           accessibilityViewIsModal
           style={[
             styles.card,
-            { backgroundColor: theme.colors.surfaceRaised, borderColor: theme.colors.border },
+            { backgroundColor: theme.colors.surfaceRaised, borderColor: theme.colors.border, maxHeight: height - insets.top - insets.bottom - 40 },
           ]}>
           <View style={styles.copy}>
             <AppText variant="heading">{title}</AppText>
             <AppText variant="body" tone="secondary">{message}</AppText>
           </View>
 
-          <View style={styles.actions}>
-            <View style={styles.actionCell}>
+          <View style={[styles.actions, stackActions && styles.stacked]}>
+            <View style={[styles.actionCell, stackActions && styles.stackedCell]}>
               <AppButton
                 label={cancelLabel}
                 variant="secondary"
@@ -67,7 +72,7 @@ export function ConfirmActionModal({
                 onPress={onCancel}
               />
             </View>
-            <View style={styles.actionCell}>
+            <View style={[styles.actionCell, stackActions && styles.stackedCell]}>
               <AppButton
                 label={confirmLabel}
                 variant={destructive ? 'danger' : 'primary'}
@@ -76,7 +81,7 @@ export function ConfirmActionModal({
               />
             </View>
           </View>
-        </View>
+        </ScrollView>
       </View>
     </Modal>
   );
@@ -101,9 +106,11 @@ const styles = StyleSheet.create({
     maxWidth: 420,
     borderRadius: 22,
     borderWidth: StyleSheet.hairlineWidth,
-    padding: 20,
-    gap: 18,
+    flexGrow: 0,
   },
+  cardContent: { padding: 20, gap: 18 },
+  stacked: { flexDirection: 'column' },
+  stackedCell: { flex: 0 },
   copy: { gap: 8 },
   actions: { flexDirection: 'row', gap: 10 },
   actionCell: { flex: 1 },

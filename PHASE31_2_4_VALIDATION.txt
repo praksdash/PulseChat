@@ -1,0 +1,36 @@
+PulseChat Phase 31.2.4 — validation, 18 December 2026
+
+PASS
+- Eight new functional tests: name fallback, Unicode avatar initials, avatar
+  palette contrast, recovery URL boundary/credentials, password validation,
+  reset request errors, isolated recovery clients, expiry, duplicate submit
+  rejection and retry after an update failure.
+- Final new-feature + existing accessibility suite: 12 passed, 0 failed.
+- General and personal-history behavior tests also passed during this phase.
+- Client TypeScript and regenerated router declarations: PASS, including the
+  new reset-password route and isolated Supabase client.
+- Targeted lint of changed source: PASS.
+- Secret scan: PASS.
+- ZIP integrity and exact source-byte checks: PASS.
+
+EXISTING SOURCE LIMITATIONS
+The uploaded baseline omitted root configuration and historical readmes.
+Its original wider suite had 28 failures. The latest wider suite ran 273 tests:
+245 passed, with the same 28 failure names. No new failure names remain.
+These existing release/source-audit failures are not waived. Run npm run verify
+in your complete existing project after merging the overlay.
+
+TypeScript was checked with temporary Expo base src-only configuration and
+Expo/Router CSS declarations. Targeted lint used temporary Expo flat settings
+with the existing react-hooks/set-state-in-effect pattern disabled. These
+validation settings are NOT shipped or used to overwrite your configuration.
+
+VISUAL / DEPLOYMENT LIMITATIONS
+A source-based React Native Web harness bundled, but the available preview
+browser could not reach the workspace's local server. A local browser binary
+was also unavailable. No rendered visual validation is claimed.
+The device checklist covers light/dark, narrow/landscape screens, large text,
+TalkBack, modal focus, recovery email links and actual password changes.
+No Android/web app export, signed APK/AAB, native device run, live password
+recovery test, cloud deployment or database change was performed here.
+Use the existing EAS build scripts/credentials to build the updated APK.

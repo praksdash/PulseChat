@@ -1,12 +1,14 @@
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { AppIcon } from './app-icon';
 import { AppText } from './app-text';
 import { Avatar } from './avatar';
 import { useAppTheme } from '@/theme';
 
 export type ChatRowModel = {
   id: string;
+  group?: boolean;
   name: string;
   preview: string;
   time: string;
@@ -26,13 +28,13 @@ type ChatRowProps = {
 function ChatRowComponent({ chat, onPress, onLongPress }: ChatRowProps) {
   const theme = useAppTheme();
   const unreadLabel = chat.unread ? `${chat.unread > 99 ? 'more than 99' : chat.unread} unread` : 'No unread messages';
-  const presenceLabel = chat.online ? 'Online' : 'Offline';
+  const presenceLabel = chat.online === undefined ? '' : chat.online ? 'Online' : 'Offline';
   const muteLabel = chat.muted ? 'Muted' : '';
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[chat.name, chat.sentByMe ? `You said ${chat.preview}` : chat.preview, chat.time, unreadLabel, presenceLabel, muteLabel]
+      accessibilityLabel={[chat.name, chat.group ? 'Group conversation' : '', chat.sentByMe ? `You said ${chat.preview}` : chat.preview, chat.time, unreadLabel, presenceLabel, muteLabel]
         .filter(Boolean)
         .join('. ')}
       accessibilityHint="Opens conversation"
@@ -42,13 +44,19 @@ function ChatRowComponent({ chat, onPress, onLongPress }: ChatRowProps) {
         styles.row,
         { backgroundColor: pressed ? theme.colors.surfaceMuted : theme.colors.surface },
       ]}>
-      <Avatar name={chat.name} uri={chat.avatarUri} online={chat.online} />
+      <View>
+        <Avatar name={chat.name} uri={chat.avatarUri} online={chat.online} size={46} />
+        {chat.group ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+          style={[styles.groupBadge, { backgroundColor: theme.colors.surface, borderColor: theme.colors.divider }]}>
+          <AppIcon name={{ ios: 'person.2.fill', android: 'group', web: 'group' }} size={12} color={theme.colors.primary} />
+        </View> : null}
+      </View>
       <View style={[styles.body, { borderBottomColor: theme.colors.divider }]}>
         <View style={styles.topLine}>
           <AppText variant="bodyStrong" numberOfLines={1} style={styles.name}>
             {chat.name}
           </AppText>
-          <AppText variant="micro" tone={chat.unread ? 'primary' : 'tertiary'}>
+          <AppText variant="caption" numberOfLines={1} style={styles.time} tone={chat.unread ? 'primary' : 'tertiary'}>
             {chat.time}
           </AppText>
         </View>
@@ -74,6 +82,7 @@ function areChatRowPropsEqual(previous: ChatRowProps, next: ChatRowProps) {
   return previous.chat === next.chat
     || (
       previous.chat.id === next.chat.id
+      && previous.chat.group === next.chat.group
       && previous.chat.name === next.chat.name
       && previous.chat.preview === next.chat.preview
       && previous.chat.time === next.chat.time
@@ -89,7 +98,7 @@ export const ChatRow = memo(ChatRowComponent, areChatRowPropsEqual);
 
 const styles = StyleSheet.create({
   row: {
-    minHeight: 76,
+    minHeight: 72,
     flexDirection: 'row',
     alignItems: 'center',
     paddingLeft: 16,
@@ -97,12 +106,15 @@ const styles = StyleSheet.create({
   },
   body: {
     flex: 1,
-    minHeight: 76,
+    minHeight: 72,
     justifyContent: 'center',
-    paddingRight: 16,
+    paddingRight: 4,
+    paddingVertical: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    gap: 5,
+    gap: 3,
   },
+  groupBadge: { position: 'absolute', right: -3, bottom: -2, width: 21, height: 21, borderRadius: 11, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  time: { maxWidth: 96, flexShrink: 1 },
   topLine: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   bottomLine: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   name: { flex: 1 },

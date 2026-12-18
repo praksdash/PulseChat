@@ -31,6 +31,7 @@ function RootNavigator() {
         }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="auth/confirm" />
+        <Stack.Screen name="auth/reset-password" />
         <Stack.Protected guard={!isAuthenticated}>
           <Stack.Screen name="(auth)" />
         </Stack.Protected>

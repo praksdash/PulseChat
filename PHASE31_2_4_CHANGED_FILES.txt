@@ -1,0 +1,46 @@
+PulseChat Phase 31.2.4 — UI polish overlay
+
+Copy these paths over the configured, working Phase 31.2.3 project.
+Back up your current changes before overwriting matching files.
+
+UPDATED
+- docs/PROJECT_STATE.md
+- docs/ROADMAP.md
+- src/app/(app)/(tabs)/chats.tsx
+- src/app/(app)/(tabs)/profile.tsx
+- src/app/(app)/chat/[conversationId].tsx
+- src/app/(auth)/login.tsx
+- src/app/_layout.tsx
+- src/components/ui/app-button.tsx
+- src/components/ui/app-text-field.tsx
+- src/components/ui/avatar.tsx
+- src/components/ui/chat-row.tsx
+- src/components/ui/confirm-action-modal.tsx
+- src/components/ui/personal-chat-actions-modal.tsx
+- src/theme/tokens.ts
+
+ADDED
+- src/utils/chat-presentation.ts
+- src/utils/password-recovery.ts
+- src/services/password-recovery-service.ts
+- src/app/auth/reset-password.tsx
+- tests/phase31-2-4-ui-polish.test.mjs
+- docs/PHASE31_2_4_ACCEPTANCE.md
+- PHASE31_2_4_README.txt
+- PHASE31_2_4_VALIDATION.txt
+- PHASE31_2_4_CHANGED_FILES.txt
+
+PRESERVED BY EXCLUSION
+package.json, package-lock.json, eas.json, app configuration, root style files,
+Firebase, environment, signing/owner configuration and all database migrations.
+The EAS npm 11.9.0 pre-install hook is not overwritten. No SQL migration needed.
+
+SUPABASE AUTH SETUP
+Add pulsechat://auth/reset-password to the Auth redirect allowlist and ensure
+the Reset Password email template respects the requested redirect.
+
+COMMIT
+feat(ui): polish chat, profile and sign-in screens
+
+NEXT
+31.3 moderation history, then 31.4 spam controls.

@@ -79,7 +79,8 @@ export function AppTextField({
             accessibilityLabel={passwordVisible ? 'Hide password' : 'Show password'}
             accessibilityRole="button"
             accessibilityState={{ expanded: passwordVisible }}
-            hitSlop={10}
+            style={styles.passwordToggle}
+            hitSlop={4}
             onPress={() => setPasswordVisible((current) => !current)}>
             <AppIcon
               name={
@@ -110,6 +111,7 @@ export function AppTextField({
 
 const styles = StyleSheet.create({
   wrapper: { gap: 7 },
+  passwordToggle: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', marginRight: -8 },
   inputShell: {
     minHeight: 54,
     borderWidth: 1,

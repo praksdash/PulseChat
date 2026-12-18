@@ -89,7 +89,7 @@ export function AppButton({
       ) : (
         <View style={styles.content}>
           {icon ? <AppIcon name={icon} size={18} color={palette.text} /> : null}
-          <AppText variant={size === 'compact' ? 'captionStrong' : 'bodyStrong'} style={{ color: palette.text }}>
+          <AppText variant={size === 'compact' ? 'captionStrong' : 'bodyStrong'} style={{ color: palette.text, textAlign: 'center', flexShrink: 1 }}>
             {label}
           </AppText>
         </View>
@@ -104,6 +104,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     paddingHorizontal: 18,
+    paddingVertical: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -114,6 +115,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
   },
   content: {
+    maxWidth: '100%',
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

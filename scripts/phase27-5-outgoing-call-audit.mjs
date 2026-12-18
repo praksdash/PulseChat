@@ -11,6 +11,32 @@ function read(root, relativePath) {
   return fs.readFileSync(path.join(root, relativePath), 'utf8');
 }
 
+// Follow the header -> chooser -> voice handler path. The chooser moved from
+// Alert.alert into a reusable sheet; checking for a legacy text literal misses it.
+export function hasAccessibleVoiceCallOption(chatScreen, callTypeModal = '') {
+  const header = [...chatScreen.matchAll(/<Pressable\b[\s\S]*?<\/Pressable>/gu)]
+    .map(([source]) => source)
+    .some(source => source.includes('accessibilityRole="button"')
+      && source.includes('accessibilityLabel="Choose voice or video call"')
+      && source.includes('onPress={chooseCallType}'));
+  if (!header) return false;
+  const chooser = chatScreen.match(/const chooseCallType = \(\) => \{[\s\S]*?\n  \};/u)?.[0] ?? '';
+  const legacy = chooser.includes('Alert.alert(')
+    && /text:\s*'Voice call',\s*onPress:\s*\(\) => void startVoiceCall\(\)/u.test(chooser);
+  const mountedSheet = chatScreen.match(/<CallTypeModal\b[\s\S]*?\/>/u)?.[0] ?? '';
+  const voiceButton = [...callTypeModal.matchAll(/<AppButton\b[\s\S]*?\/>/gu)]
+    .map(([source]) => source).find(source => source.includes('label="Voice call"')) ?? '';
+  const sheet = /import \{ CallTypeModal \} from ['"]@\/components\/calls\/call-type-modal['"]/u.test(chatScreen)
+    && chooser.includes('setCallTypeVisible(true)')
+    && mountedSheet.includes('visible={callTypeVisible}')
+    && /onVoice=\{\(\) => void startVoiceCall\(\)\}/u.test(mountedSheet)
+    && callTypeModal.includes('accessibilityViewIsModal')
+    && callTypeModal.includes('role="dialog"')
+    && voiceButton.includes('onPress={() => choose(onVoice)}')
+    && /onClose\(\);\s*action\(\);/u.test(callTypeModal);
+  return legacy || sheet;
+}
+
 export function auditOutgoingVoiceCall(root = projectRoot) {
   const failures = [];
   const requiredFiles = [
@@ -69,8 +95,9 @@ export function auditOutgoingVoiceCall(root = projectRoot) {
   if (permissionIndex < 0 || startIndex < 0 || permissionIndex >= startIndex) {
     failures.push('The microphone permission must be granted before creating a call session.');
   }
-  if (!chatScreen.includes('accessibilityLabel="Choose voice or video call"')
-      || !chatScreen.includes("{ text: 'Voice call'")) {
+  const callTypeModalPath = path.join(root, 'src/components/calls/call-type-modal.tsx');
+  const callTypeModal = fs.existsSync(callTypeModalPath) ? fs.readFileSync(callTypeModalPath, 'utf8') : '';
+  if (!hasAccessibleVoiceCallOption(chatScreen, callTypeModal)) {
     failures.push('The direct-chat header has no accessible voice-call option.');
   }
   if (!callService.includes("supabase.functions.invoke('issue-call-token'")) {

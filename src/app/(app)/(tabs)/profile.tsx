@@ -38,12 +38,12 @@ export default function ProfileScreen() {
     <SafeAreaView edges={['top']} style={[styles.safeArea, { backgroundColor: theme.colors.background }]}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <AppText variant="title">Profile</AppText>
-          <AppText variant="caption" tone="secondary">Your PulseChat identity</AppText>
+          <AppText variant="title" style={styles.screenTitle}>Profile</AppText>
+          <AppText variant="caption" tone="secondary">Your profile and preferences</AppText>
         </View>
 
         <SurfaceCard style={styles.profileCard}>
-          <Avatar name={displayName} uri={avatarUrl} size={88} online />
+          <Avatar name={displayName} uri={avatarUrl} size={64} />
           <View style={styles.identity}>
             <AppText variant="heading">{displayName}</AppText>
             {profile?.username ? (
@@ -54,16 +54,19 @@ export default function ProfileScreen() {
             {profile?.bio ? (
               <AppText variant="caption" tone="secondary" style={styles.bio}>{profile.bio}</AppText>
             ) : null}
+            <View style={styles.editAction}>
+              <AppButton
+                label="Edit profile"
+                variant="ghost"
+                size="compact"
+                fullWidth={false}
+                icon={{ ios: 'pencil', android: 'edit', web: 'edit' }}
+                onPress={() => router.push('/profile/edit')}
+              />
+            </View>
             {isProfileLoading ? <AppText variant="micro" tone="tertiary">Refreshing profile…</AppText> : null}
           </View>
         </SurfaceCard>
-
-        <AppButton
-          label="Edit profile"
-          variant="secondary"
-          icon={{ ios: 'pencil', android: 'edit', web: 'edit' }}
-          onPress={() => router.push('/profile/edit')}
-        />
 
         <View style={styles.section}>
           <AppText variant="captionStrong" tone="secondary" style={styles.sectionTitle}>SETTINGS</AppText>
@@ -84,14 +87,13 @@ export default function ProfileScreen() {
 
         <AppButton
           label="Sign out"
-          variant="secondary"
+          variant="ghost"
+          size="compact"
           loading={isSigningOut}
           icon={{ ios: 'rectangle.portrait.and.arrow.right', android: 'logout', web: 'logout' }}
           onPress={() => void handleSignOut()}
         />
-        <AppText variant="micro" tone="tertiary" style={styles.note}>
-          Your Supabase session persists across app restarts until you sign out or the session becomes invalid.
-        </AppText>
+
       </ScrollView>
     </SafeAreaView>
   );
@@ -99,14 +101,15 @@ export default function ProfileScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  content: { padding: 18, paddingBottom: 30, gap: 20 },
+  content: { padding: 18, paddingBottom: 24, gap: 18 },
   header: { gap: 2 },
-  profileCard: { padding: 20, flexDirection: 'row', alignItems: 'center', gap: 16 },
+  screenTitle: { fontSize: 24, lineHeight: 30 },
+  editAction: { alignSelf: 'flex-start', marginTop: 4 },
+  profileCard: { padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14 },
   identity: { flex: 1, gap: 3 },
   bio: { marginTop: 6 },
   section: { gap: 8 },
   sectionTitle: { paddingLeft: 4 },
   settingsCard: { overflow: 'hidden' },
   error: { textAlign: 'center' },
-  note: { textAlign: 'center', paddingHorizontal: 18 },
 });

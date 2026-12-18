@@ -16,12 +16,17 @@ export async function getMyCommunityDiscussionContext(conversationId: string): P
  if (error) throw new Error(error.message);
  return data as CommunityDiscussion | null;
 }
-export async function syncCommunityDiscussionAccess(userId: string) {
- const { data, error } = await supabase.rpc('list_my_community_discussion_access', {});
- if (error) throw new Error(error.message);
+export async function syncCommunityDiscussionAccess(userId: string, isCurrent: () => boolean = () => true, signal?: AbortSignal) {
+ let request = supabase.rpc('list_my_community_discussion_access', {});
+ if (signal) request = request.abortSignal(signal);
+ const { data, error, status } = await request;
+ if (error) throw Object.assign(new Error(error.message), { code: error.code, status });
+ if (!isCurrent()) return;
  for (const row of data ?? []) {
+  if (!isCurrent()) return;
   const state = row as CommunityDiscussionAccess;
   const changed = await applyCommunityDiscussionAccessCache(userId, state);
+  if (!isCurrent()) return;
   if (!state.allowed && changed) await clearConversationPendingTextMessages(userId, state.conversation_id);
   if (changed) {
    emitGroupMembershipEvent({ conversationId: state.conversation_id, changeType: state.allowed ? 'added' : 'removed' });

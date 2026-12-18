@@ -1,18 +1,13 @@
-## Restored Phase 31.2.3 upgrade
-Community General discussion is reconstructed on top of the supplied Phase
-31.2.2 source. See PHASE31_2_3_README.txt and PHASE31_2_3_VALIDATION.txt.
-This source upload omitted root configuration; merge into the configured
-existing project. Live migration and device acceptance remain pending.
-Next implementation: Phase 31.3 moderation history, then 31.4 spam controls.
-
 # PulseChat Project State
 
 ## Current phase
-Phase 31.2.2 — Personal Delete chat / Clear chat on top of the Communities
-primary tab, member suspension and auth/message-request UI fixes. Source and
-automated checks are complete; live migration/device acceptance is pending.
-Phase 27.12 remains the completed calling baseline, while Phase 22–26 owner
-release gates remain independently required.
+Phase 31.2.4 — UI polish for Chats, chat actions, Profile and sign-in, with a
+password recovery screen. This is a focused overlay for the configured Phase
+31.2.3 project. No database migration or EAS/npm configuration change is needed.
+The owner confirmed Phase 31.2.3 loaded after applying its missing database
+migration on 18 December 2026. Full device acceptance remains pending.
+Phase 27.12 is the calling baseline; Phase 22–26 release gates remain required.
+See PHASE31_2_4_README.txt and PHASE31_2_4_VALIDATION.txt.
 
 ## Implemented
 - Phase 0 product scope/architecture
@@ -64,7 +59,14 @@ release gates remain independently required.
 - Phase 31.2.1 primary navigation ordered Chats, Search, Communities, Profile
 - Phase 31.2.2 account-scoped Clear chat / Delete chat with durable personal history cutoffs
 
+- Phase 31.2.3 community-managed General discussion alongside Announcements
+- Phase 31.2.4 compact layouts, bottom-sheet chat actions, readable avatar palette, username fallback and password recovery
+
 ## Acceptance status
+- Phase 31.2.4 TypeScript, focused lint and eight new functional tests pass.
+  The full supplied-source suite retains 28 original missing-file failures;
+  native visual checks, live email recovery and a fresh APK remain pending.
+  See `docs/PHASE31_2_4_ACCEPTANCE.md`.
 - Phase 31.2.2 source implementation, PostgreSQL behavior tests, TypeScript,
   lint, unit suite, secret scan and Android/web exports are complete. Apply the
   new migration, run the live verifier and complete two-account/device checks
@@ -429,7 +431,8 @@ path, complete the isolated database/private-Storage restore drill, then finish
 `docs/PHASE26_ACCEPTANCE.md`.
 
 ## Next task
-Apply and verify Phase 31.1, complete its administrator/resident Android PDF
-flow, and obtain owner approval. Phase 31.2 member suspension must not begin
-before that gate.
+Merge Phase 31.2.4 into the existing configured project, allow its password-reset
+redirect in Supabase Auth and build the preview APK. Complete the four-screen
+layout and email-recovery checks on the device. Next implementation:
+**Phase 31.3 — moderation history**, followed by **31.4 — spam controls**.
 Existing Phase 22–26 owner release gates remain independently required.

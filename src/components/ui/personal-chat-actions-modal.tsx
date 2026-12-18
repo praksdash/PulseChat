@@ -1,5 +1,8 @@
 import { useRef, useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { SymbolViewProps } from 'expo-symbols';
+import { AppIcon } from './app-icon';
 import { AppButton } from './app-button';
 import { AppText } from './app-text';
 import { ConfirmActionModal } from './confirm-action-modal';
@@ -18,8 +21,33 @@ type Props = {
   onOpenInfo?: () => void;
 };
 
+type ActionRowProps = {
+  label: string;
+  description: string;
+  icon: SymbolViewProps['name'];
+  danger?: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+};
+function ActionRow({ label, description, icon, danger, disabled, onPress }: ActionRowProps) {
+  const theme = useAppTheme();
+  return <Pressable accessibilityRole="button" accessibilityLabel={`${label}. ${description}`}
+    accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+    style={({ pressed }) => [styles.actionRow, { backgroundColor: pressed ? theme.colors.surfaceMuted : 'transparent' }]}>
+    <View style={[styles.actionIcon, { backgroundColor: theme.colors.surfaceMuted }]}>
+      <AppIcon name={icon} size={21} color={danger ? theme.colors.danger : theme.colors.primary} />
+    </View>
+    <View style={styles.actionCopy}>
+      <AppText variant="bodyStrong" tone={danger ? 'danger' : 'default'}>{label}</AppText>
+      <AppText variant="caption" tone="secondary">{description}</AppText>
+    </View>
+  </Pressable>;
+}
+
 export function PersonalChatActionsModal(props: Props) {
   const theme = useAppTheme();
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const [action, setAction] = useState<'clear' | 'delete' | null>(null);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
@@ -49,17 +77,31 @@ export function PersonalChatActionsModal(props: Props) {
   };
   return <>
     <Modal visible={props.visible && !action} transparent animationType="fade" onRequestClose={close}>
-      <View style={[styles.backdrop, { backgroundColor: theme.colors.overlay }]}>
+      <View style={[styles.backdrop, { backgroundColor: theme.colors.overlay,
+        justifyContent: width >= 600 ? 'center' : 'flex-end',
+        paddingBottom: Math.max(insets.bottom, 12), paddingTop: Math.max(insets.top, 12) }]}>
         <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel="Close chat options" onPress={close} />
-        <View accessibilityViewIsModal style={[styles.card, { backgroundColor: theme.colors.surfaceRaised }]}>
-          <AppText variant="heading" numberOfLines={2}>{props.name}</AppText>
-          <AppText tone="secondary">Manage this chat for your account.</AppText>
-          {error ? <View accessibilityRole="alert"><AppText tone="danger">{error}</AppText></View> : null}
-          {props.onOpenInfo ? <AppButton label="View info" variant="secondary" onPress={() => { close(); props.onOpenInfo?.(); }} /> : null}
-          <AppButton label="Clear chat" variant="secondary" disabled={busy} onPress={() => { setError(null); setAction('clear'); }} />
-          <AppButton label="Delete chat" variant="danger" disabled={busy} onPress={() => { setError(null); setAction('delete'); }} />
-          <AppButton label="Cancel" variant="secondary" onPress={close} />
-        </View>
+        <ScrollView accessibilityViewIsModal role="dialog" accessibilityLabel={`${props.name}, chat options`}
+          style={[styles.card, { backgroundColor: theme.colors.surfaceRaised, maxHeight: height - insets.top - insets.bottom - 32 }]}
+          contentContainerStyle={styles.sheetContent} showsVerticalScrollIndicator={false}>
+          <View accessibilityElementsHidden style={[styles.handle, { backgroundColor: theme.colors.border }]} />
+          <View style={styles.sheetHeader}>
+            <AppText variant="heading" numberOfLines={2}>{props.name}</AppText>
+            <AppText variant="caption" tone="secondary">Changes apply to your account only.</AppText>
+          </View>
+          {error ? <View accessibilityRole="alert" accessibilityLiveRegion="assertive" style={styles.sheetHeader}><AppText tone="danger">{error}</AppText></View> : null}
+          {props.onOpenInfo ? <ActionRow label="View info" description="Open profile or community details."
+            icon={{ ios: 'info.circle', android: 'info', web: 'info' }} onPress={() => { close(); props.onOpenInfo?.(); }} /> : null}
+          <ActionRow label="Clear chat" description="Clear your history and keep this chat."
+            icon={{ ios: 'eraser', android: 'cleaning_services', web: 'cleaning_services' }} disabled={busy}
+            onPress={() => { setError(null); setAction('clear'); }} />
+          <ActionRow label="Delete chat" description="Hide this chat until a new message arrives." danger disabled={busy}
+            icon={{ ios: 'trash', android: 'delete_outline', web: 'delete_outline' }}
+            onPress={() => { setError(null); setAction('delete'); }} />
+          <View style={[styles.cancel, { borderTopColor: theme.colors.divider }]}>
+            <AppButton label="Cancel" variant="ghost" size="compact" onPress={close} />
+          </View>
+        </ScrollView>
       </View>
     </Modal>
     <ConfirmActionModal visible={props.visible && action !== null}
@@ -72,6 +114,13 @@ export function PersonalChatActionsModal(props: Props) {
   </>;
 }
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
-  card: { width: '100%', maxWidth: 420, borderRadius: 22, padding: 20, gap: 14 },
+  backdrop: { flex: 1, alignItems: 'center', paddingHorizontal: 12 },
+  card: { width: '100%', maxWidth: 460, borderRadius: 24, flexGrow: 0 },
+  sheetContent: { paddingTop: 10, paddingBottom: 8 },
+  handle: { width: 32, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: 14 },
+  sheetHeader: { paddingHorizontal: 20, gap: 4, paddingBottom: 12 },
+  actionRow: { minHeight: 64, flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 20, gap: 14 },
+  actionIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  actionCopy: { flex: 1, gap: 3 },
+  cancel: { marginTop: 8, paddingTop: 6, paddingHorizontal: 12, borderTopWidth: StyleSheet.hairlineWidth },
 });

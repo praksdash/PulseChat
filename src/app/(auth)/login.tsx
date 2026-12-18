@@ -47,11 +47,11 @@ export default function LoginScreen() {
             <View style={[styles.logo, { backgroundColor: theme.colors.primary }, theme.shadows.floating]}>
               <AppIcon
                 name={{ ios: 'bubble.left.and.bubble.right.fill', android: 'forum', web: 'forum' }}
-                size={38}
+                size={28}
                 color={theme.colors.onPrimary}
               />
             </View>
-            <AppText variant="hero">PulseChat</AppText>
+            <AppText variant="title">PulseChat</AppText>
             <AppText tone="secondary" style={styles.centerText}>
               Sign in to continue your conversations.
             </AppText>
@@ -61,7 +61,7 @@ export default function LoginScreen() {
             <View style={styles.cardHeader}>
               <AppText variant="heading">Welcome back</AppText>
               <AppText variant="caption" tone="secondary">
-                Your session will stay signed in across app restarts until you sign out.
+                Sign in with your email and password.
               </AppText>
             </View>
 
@@ -121,6 +121,11 @@ export default function LoginScreen() {
               leftIcon={{ ios: 'lock.fill', android: 'lock', web: 'lock' }}
             />
 
+            <View style={styles.recoveryAction}>
+              <AppButton label="Forgot password?" variant="ghost" size="compact" fullWidth={false}
+                disabled={isSubmitting || Boolean(configurationError)}
+                onPress={() => router.push('/auth/reset-password')} />
+            </View>
             <AppButton
               label="Sign in"
               loading={isSubmitting}
@@ -135,9 +140,7 @@ export default function LoginScreen() {
             />
           </SurfaceCard>
 
-          <AppText variant="micro" tone="tertiary" style={styles.footer}>
-            PulseChat • Supabase authentication
-          </AppText>
+
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -147,13 +150,13 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   flex: { flex: 1 },
-  content: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 22, paddingVertical: 32, gap: 28 },
+  content: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 22, paddingVertical: 24, gap: 22 },
   brand: { alignItems: 'center', gap: 8 },
-  logo: { width: 82, height: 82, borderRadius: 26, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+  logo: { width: 60, height: 60, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
   centerText: { textAlign: 'center', maxWidth: 330 },
   card: { padding: 18, gap: 16 },
   cardHeader: { gap: 4, marginBottom: 2 },
   notice: { flexDirection: 'row', alignItems: 'flex-start', borderWidth: 1, borderRadius: 14, padding: 12, gap: 9 },
   noticeText: { flex: 1 },
-  footer: { textAlign: 'center' },
+  recoveryAction: { alignSelf: 'flex-end', marginTop: -8 },
 });

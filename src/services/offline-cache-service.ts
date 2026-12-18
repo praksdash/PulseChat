@@ -250,3 +250,7 @@ export async function clearUserOfflineCache(userId: string) {
     console.warn('Unable to clear PulseChat offline cache:', error);
   }
 }
+
+export async function filterCurrentConversationList(userId: string, rows: ConversationListItem[]) {
+  return filterPersonalConversations(await accessibleRows(userId, rows), await historyStates(userId));
+}
